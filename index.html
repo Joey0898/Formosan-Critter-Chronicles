@@ -1,0 +1,4476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Formosan Critter Chronicles</title>
+  <style>
+    /* Theme variables: colors, spacing sizes, and shared appearance settings. */
+    :root {
+      --bg-paper: #f6efe0;
+      --bg-card: #fffdf7;
+      --bg-scroll: #f3e6c8;
+      --ink-primary: #2a1f16;
+      --ink-secondary: #5a4837;
+      --accent-vermilion: #b8422d;
+      --accent-forest: #2e5d46;
+      --accent-amber: #c7882b;
+      --accent-indigo: #364f6b;
+      --border-ink: #d2be9a;
+      --shadow-soft: 0 10px 26px rgba(42, 31, 22, 0.1);
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --char-radius: 16px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Trebuchet MS", "Segoe UI", system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-paper);
+      color: var(--ink-primary);
+      line-height: 1.55;
+    }
+
+    .hidden { display: none !important; }
+
+    /* Shared character card style used in chapter scenes and location banners. */
+    .char-card {
+      background: var(--bg-scroll);
+      border: 2px solid var(--border-ink);
+      border-radius: var(--char-radius);
+      padding: 0.55rem;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.3rem;
+      box-shadow: 0 6px 16px rgba(24, 17, 12, 0.2);
+    }
+
+    .char-card img.char-thumb {
+      width: 92px;
+      height: 92px;
+      object-fit: cover;
+      border-radius: 12px;
+      border: 1.5px solid #c9b086;
+      background: #fffdf7;
+    }
+
+    .char-card.large img.char-thumb {
+      width: 138px;
+      height: 138px;
+    }
+
+    .char-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--ink-primary);
+      background: #fffdf7;
+      padding: 0.12rem 0.55rem;
+      border-radius: 999px;
+      border: 1px solid var(--border-ink);
+    }
+
+    /* Login screen: chooses the player and their critter companion. */
+    .login-screen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      background:
+        linear-gradient(rgba(246, 239, 224, 0.8), rgba(246, 239, 224, 0.92)),
+        url("images/bg-village.jpeg") center/cover no-repeat;
+    }
+
+    .login-card {
+      max-width: 720px;
+      width: 100%;
+      background: var(--bg-card);
+      border: 2px solid var(--border-ink);
+      border-radius: var(--radius-lg);
+      padding: 2rem 1.75rem;
+      box-shadow: 0 18px 42px rgba(42, 31, 22, 0.18);
+      text-align: center;
+    }
+
+    .companion-picker {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.85rem;
+      margin: 1.25rem 0 0.5rem;
+    }
+
+    .companion-option {
+      background: var(--bg-scroll);
+      border: 2px solid var(--border-ink);
+      border-radius: var(--char-radius);
+      padding: 0.85rem 0.6rem;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.35rem;
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: var(--ink-primary);
+      user-select: none;
+      transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .companion-option > * { pointer-events: none; }
+
+    .companion-option:hover,
+    .companion-option:focus-visible {
+      transform: translateY(-3px);
+      border-color: var(--accent-vermilion);
+      background: #fff2e6;
+      outline: none;
+    }
+
+    .companion-option span.critter-sub {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--ink-secondary);
+    }
+
+    .companion-option img {
+      width: 96px;
+      height: 96px;
+      object-fit: cover;
+      border-radius: 12px;
+      border: 1.5px solid #c9b086;
+      background: #fffdf7;
+    }
+
+    .login-title {
+      margin: 0 0 0.35rem;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 1.8rem;
+    }
+
+    .login-subtitle {
+      margin: 0;
+      color: var(--ink-secondary);
+      font-size: 0.95rem;
+    }
+
+    .field-input,
+    .field-select {
+      width: 100%;
+      padding: 0.6rem 0.78rem;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--border-ink);
+      font-size: 0.94rem;
+      font-family: inherit;
+      background: #fff;
+      color: var(--ink-primary);
+    }
+
+    .primary-btn {
+      background: var(--accent-vermilion);
+      color: #fffaf0;
+      border: none;
+      border-radius: var(--radius-md);
+      padding: 0.62rem 1rem;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .primary-btn:hover:not(:disabled) { background: #9f3623; }
+    .primary-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .secondary-btn {
+      background: var(--bg-scroll);
+      color: var(--ink-primary);
+      border: 1px solid var(--border-ink);
+      border-radius: var(--radius-md);
+      padding: 0.5rem 0.78rem;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .secondary-btn:hover { background: #ead9b4; }
+    .secondary-btn.active-tab {
+      background: var(--accent-forest);
+      color: #fff;
+      border-color: var(--accent-forest);
+    }
+
+    .group-mode-btn.active {
+      background: #e2cea8;
+      color: var(--ink-primary);
+      border-color: #b99b6b;
+    }
+
+    .group-mode-btn.active:hover { background: #d7c095; }
+
+    /* Top navigation and progress: always available while the app is open. */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: linear-gradient(180deg, #3a291c 0%, #291d14 100%);
+      color: #fbf5e8;
+      border-bottom: 3px solid var(--accent-amber);
+    }
+
+    .topbar-inner {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 0.65rem 1.25rem 0.5rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .brand-title {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 1.22rem;
+      font-weight: 700;
+      display: block;
+    }
+
+    .brand-sub { font-size: 0.78rem; color: #ebd3a6; }
+    .answer-streak {
+      display: inline-flex;
+      margin-top: 0;
+      padding: 0.16rem 0.5rem;
+      border-radius: 999px;
+      background: rgba(255, 250, 240, 0.14);
+      color: #f8eed8;
+      font-size: 0.74rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .answer-streak.correct { background: #dff0e6; color: var(--accent-forest); }
+    .answer-streak.incorrect { background: #fbe6e2; color: var(--accent-vermilion); }
+    .progress-bar-row { display: flex; align-items: center; gap: 0.65rem; }
+
+    .nav-pills { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+
+    .nav-pill {
+      background: rgba(255, 250, 240, 0.1);
+      color: #f8eed8;
+      border: 1px solid rgba(235, 206, 152, 0.35);
+      border-radius: 999px;
+      padding: 0.34rem 0.72rem;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .nav-pill.active {
+      background: var(--accent-amber);
+      color: #23170e;
+      border-color: #f4cb7e;
+    }
+
+    .top-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+
+    .chip-btn {
+      background: #f5ebd4;
+      color: var(--ink-primary);
+      border: 1px solid #c9b086;
+      border-radius: 999px;
+      padding: 0.34rem 0.72rem;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .chip-btn.toggle-active {
+      background: #dff0e6;
+      border-color: var(--accent-forest);
+      color: var(--accent-forest);
+    }
+
+    .chip-btn.music-on {
+      background: #dff0e6;
+      border-color: var(--accent-forest);
+      color: var(--accent-forest);
+    }
+
+    .volume-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      background: #f5ebd4;
+      color: var(--ink-primary);
+      border: 1px solid #c9b086;
+      border-radius: 999px;
+      padding: 0.25rem 0.65rem;
+      font-size: 0.76rem;
+      font-weight: 700;
+    }
+
+    .volume-pill input[type="range"] {
+      width: 68px;
+      accent-color: var(--accent-forest);
+      cursor: pointer;
+    }
+
+    .badge-num {
+      background: var(--accent-vermilion);
+      color: #fff;
+      border-radius: 999px;
+      padding: 0.05rem 0.45rem;
+      font-size: 0.74rem;
+      margin-left: 0.2rem;
+    }
+
+    .progress-wrap {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 0 1.25rem 0.65rem;
+    }
+
+    .progress-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: #f4e1bc;
+      margin-bottom: 0.3rem;
+    }
+
+    .progress-bar-bg {
+      flex: 1;
+      min-width: 0;
+      height: 9px;
+      background: rgba(255, 248, 232, 0.16);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #4b8a68 0%, #e5a93c 100%);
+      transition: width 0.3s ease;
+    }
+
+    /* Main page layout: chapter content and alternate destination views. */
+    .main-shell {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 1.35rem 1.25rem 3rem;
+      display: grid;
+      gap: 1.4rem;
+    }
+
+    /* Chapter scene: background image, characters, story beat, and actions. */
+    .world-stage {
+      position: relative;
+      min-height: 330px;
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      border: 2px solid var(--border-ink);
+      box-shadow: var(--shadow-soft);
+      display: flex;
+      align-items: flex-end;
+      background: #3a2d22;
+    }
+
+    .world-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: 1;
+    }
+
+    .world-overlay {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      padding: 1.15rem 1.45rem 1.3rem;
+      background: linear-gradient(
+        180deg,
+        rgba(22, 16, 11, 0.04) 0%,
+        rgba(22, 16, 11, 0.72) 42%,
+        rgba(22, 16, 11, 0.92) 100%
+      );
+      color: #fffaf0;
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 1.2rem;
+      align-items: end;
+    }
+
+    .stage-cast { display: flex; align-items: flex-end; gap: 0.75rem; }
+    .stage-kicker {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #f6cf86;
+      font-weight: 700;
+    }
+
+    .stage-title {
+      margin: 0.15rem 0 0.3rem;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 1.48rem;
+    }
+
+    .stage-line { margin: 0; font-size: 0.96rem; color: #f8efe0; max-width: 68ch; }
+    .stage-beat-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 0.35rem; }
+    .beat-counter-tag { font-size: 0.74rem; font-weight: 700; color: #f6cf86; }
+
+    /* Flashcard area: vocabulary and grammar decks sit beside each other. */
+    .decks-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.35rem;
+      align-items: start;
+    }
+
+    .decks-grid.single-expanded { grid-template-columns: 1fr; }
+
+    /* Shared panel: containers for practice, navigation, and study tools. */
+    .card-panel {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border-ink);
+      border-radius: var(--radius-lg);
+      padding: 1.3rem;
+      box-shadow: var(--shadow-soft);
+    }
+
+    .card-panel.expanded-fullscreen {
+      position: fixed;
+      inset: 1rem;
+      z-index: 45;
+      overflow-y: auto;
+      max-height: calc(100vh - 2rem);
+      box-shadow: 0 24px 60px rgba(24, 17, 12, 0.42);
+    }
+
+    .panel-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.6rem;
+      margin-bottom: 0.9rem;
+      padding-bottom: 0.55rem;
+      border-bottom: 1px dashed var(--border-ink);
+      flex-wrap: wrap;
+    }
+
+    .panel-heading {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 1.18rem;
+    }
+
+    .flashcard-stage {
+      background: var(--bg-scroll);
+      border: 2px solid #c9b086;
+      border-radius: var(--radius-lg);
+      padding: 1.25rem;
+      text-align: center;
+      min-height: 235px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 0.38rem;
+    }
+
+    .flashcard-tag {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--accent-vermilion);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .flashcard-zh { font-size: 1.9rem; font-weight: 700; color: var(--ink-primary); }
+    .flashcard-py { font-size: 1.05rem; font-weight: 700; color: var(--accent-forest); }
+    .flashcard-en { font-size: 0.98rem; color: var(--ink-secondary); }
+
+    .flashcard-back-note {
+      margin-top: 0.45rem;
+      padding-top: 0.5rem;
+      border-top: 1px dashed #cbb58e;
+      font-size: 0.86rem;
+      color: var(--ink-secondary);
+      text-align: left;
+      display: grid;
+      gap: 0.3rem;
+    }
+
+    .flashcard-controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.45rem;
+      margin-top: 0.85rem;
+    }
+
+    .flashcard-footer-counter {
+      margin-top: 0.9rem;
+      padding-top: 0.65rem;
+      border-top: 1px solid #e6d7b9;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--ink-secondary);
+    }
+
+    .audio-btn {
+      background: var(--accent-indigo);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius-sm);
+      padding: 0.42rem 0.72rem;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+    }
+
+    .audio-btn.is-active {
+      background: #b8e4fa;
+      color: #17364a;
+    }
+
+    .primary-btn.is-active,
+    .primary-btn.is-active:hover:not(:disabled) {
+      background: var(--accent-forest);
+      color: #fff;
+      border-color: var(--accent-forest);
+    }
+
+    .study-btn {
+      background: #e7f1ec;
+      color: var(--accent-forest);
+      border: 1px solid #9ec2ae;
+      border-radius: var(--radius-sm);
+      padding: 0.42rem 0.72rem;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .study-btn.studied {
+      background: var(--accent-forest);
+      color: #fff;
+      border-color: var(--accent-forest);
+    }
+
+    .exercise-box {
+      background: var(--bg-scroll);
+      border: 1.5px solid #c9b086;
+      border-radius: var(--radius-md);
+      padding: 1rem;
+      margin-top: 0.5rem;
+    }
+
+    .exercise-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .exercise-instruction {
+      margin: 0.45rem 0 0.25rem;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--ink-secondary);
+      background: #fffdf7;
+      border-left: 3px solid var(--accent-amber);
+      padding: 0.32rem 0.6rem;
+      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    }
+
+    .exercise-prompt-main {
+      margin: 0.35rem 0 0.25rem;
+      font-size: 0.96rem;
+      font-weight: 600;
+      color: var(--ink-primary);
+    }
+
+    .exercise-subline { margin-top: 0.18rem; font-size: 0.84rem; }
+    .exercise-subline.py { color: var(--accent-forest); font-weight: 600; }
+    .exercise-subline.en { color: var(--ink-secondary); font-style: italic; }
+
+    .exercise-reveal-box {
+      margin-top: 0.5rem;
+      padding: 0.55rem 0.7rem;
+      background: #fffdf7;
+      border: 1px dashed var(--border-ink);
+      border-radius: var(--radius-sm);
+      font-size: 0.84rem;
+      color: var(--ink-primary);
+    }
+
+    .choice-row { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 0.55rem; }
+
+    .choice-btn {
+      background: #fffdf7;
+      border: 1px solid var(--border-ink);
+      border-radius: var(--radius-sm);
+      padding: 0.4rem 0.72rem;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .choice-btn.correct {
+      background: #dff0e6;
+      border-color: var(--accent-forest);
+      color: var(--accent-forest);
+    }
+
+    .choice-btn.wrong {
+      background: #fbe6e2;
+      border-color: var(--accent-vermilion);
+      color: var(--accent-vermilion);
+    }
+
+    .choice-btn:disabled { cursor: default; }
+
+    .answer-feedback {
+      margin-top: 0.45rem;
+      padding: 0.35rem 0.55rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.84rem;
+      font-weight: 700;
+    }
+
+    .answer-feedback:empty { display: none; }
+    .answer-feedback.correct { background: #dff0e6; color: var(--accent-forest); }
+    .answer-feedback.incorrect { background: #fbe6e2; color: var(--accent-vermilion); }
+
+    .slim-strip {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.2rem;
+      align-items: stretch;
+    }
+
+    .slim-card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border-ink);
+      border-radius: var(--radius-md);
+      padding: 0.85rem 1rem;
+      box-shadow: var(--shadow-soft);
+      display: flex;
+      align-items: center;
+      gap: 0.9rem;
+    }
+
+    .slim-card.clickable { cursor: pointer; transition: transform 0.15s ease; }
+    .slim-card.clickable:hover { transform: translateY(-2px); }
+
+    .slim-card img {
+      width: 64px;
+      height: 64px;
+      object-fit: cover;
+      border-radius: 12px;
+      background: #fff;
+      border: 1px solid #dfd2b8;
+      flex-shrink: 0;
+    }
+
+    /* Lore view: full-screen cultural story/scroll presentation. */
+    .lore-screen {
+      position: relative;
+      min-height: 74vh;
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      border: 2px solid var(--border-ink);
+      box-shadow: var(--shadow-soft);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1.25rem;
+    }
+
+    .lore-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      filter: brightness(0.62);
+      z-index: 1;
+    }
+
+    .unrolled-scroll-sheet {
+      position: relative;
+      z-index: 2;
+      max-width: 700px;
+      width: 100%;
+      background:
+        linear-gradient(rgba(247, 237, 214, 0.94), rgba(247, 237, 214, 0.94)),
+        url("images/scroll.png") center/cover no-repeat;
+      border: 2px solid #b99b6b;
+      border-radius: var(--radius-lg);
+      padding: 2rem 1.8rem;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+    }
+
+    .scene-banner {
+      position: relative;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      min-height: 175px;
+      border: 1.5px solid var(--border-ink);
+      display: flex;
+      align-items: flex-end;
+      margin-bottom: 1.15rem;
+      background: #3d2e22;
+    }
+
+    .scene-banner img.banner-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: 1;
+    }
+
+    .scene-banner-scrim {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      padding: 1rem 1.2rem;
+      background: linear-gradient(180deg, rgba(24, 17, 12, 0.12), rgba(24, 17, 12, 0.88));
+      color: #fffaf0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    /* Filters and archive grids: pharmacy, temple, and courtyard tools. */
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 1.35rem; align-items: start; }
+    .filter-row { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.75rem; }
+
+    .filter-btn {
+      background: var(--bg-scroll);
+      border: 1px solid var(--border-ink);
+      border-radius: 999px;
+      padding: 0.32rem 0.72rem;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .filter-btn.active {
+      background: var(--accent-forest);
+      color: #fff;
+      border-color: var(--accent-forest);
+    }
+
+    .library-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .library-controls {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 0.4rem;
+      margin-left: auto;
+    }
+
+    .library-order-controls,
+    .library-mode-controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 0.4rem;
+    }
+
+    .library-order-btn[aria-pressed="true"],
+    .library-order-btn[aria-pressed="true"]:hover {
+      background: #ead9b4;
+      border-color: #c9b086;
+    }
+
+    .pharmacy-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+      gap: 0.8rem;
+    }
+
+    .lexicon-card {
+      background: #fdf9f0;
+      border: 1px solid var(--border-ink);
+      border-radius: var(--radius-md);
+      padding: 0.85rem;
+    }
+
+    .lexicon-card.locked { opacity: 0.58; border-style: dashed; }
+
+    .status-pill {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 0.12rem 0.5rem;
+      border-radius: 999px;
+      background: #ebe2cf;
+      color: var(--ink-secondary);
+      margin-bottom: 0.25rem;
+    }
+
+    .status-pill.mastered { background: #dff0e6; color: var(--accent-forest); }
+    .status-pill.review { background: #fbe9df; color: var(--accent-vermilion); }
+
+    .treat-shelf-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.65rem;
+      margin-top: 0.75rem;
+    }
+
+    .treat-slot {
+      background: #fffdf7;
+      border: 1.5px dashed #bfa67b;
+      border-radius: var(--radius-md);
+      padding: 0.55rem;
+      text-align: center;
+      min-height: 112px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.25rem;
+    }
+
+    .treat-slot.filled {
+      border-style: solid;
+      border-color: var(--accent-amber);
+      background: #fff8ea;
+    }
+
+    .treat-slot img { width: 52px; height: 52px; object-fit: cover; border-radius: var(--radius-sm); }
+
+    /* Temple layout: dragon showcase, unlocked scroll buttons, and active reader. */
+    .temple-stage-grid {
+      display: grid;
+      grid-template-columns: 220px 1fr;
+      gap: 1.25rem;
+      align-items: start;
+      margin-bottom: 1.15rem;
+    }
+
+    .dragon-showcase {
+      background: var(--bg-scroll);
+      border: 2px solid var(--border-ink);
+      border-radius: var(--char-radius);
+      padding: 0.85rem;
+      text-align: center;
+    }
+
+    .dragon-showcase img {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      object-fit: cover;
+      border-radius: 12px;
+      border: 1.5px solid #c9b086;
+      background: #fffdf7;
+      margin-bottom: 0.45rem;
+    }
+
+    .scroll-stack-strip { display: flex; flex-wrap: wrap; align-items: center; padding: 0.5rem 0.25rem 0.5rem 0.75rem; }
+
+    .closed-scroll-token {
+      position: relative;
+      margin-left: -0.75rem;
+      background: var(--bg-card);
+      border: 2px solid var(--border-ink);
+      border-radius: 14px;
+      padding: 0.5rem 0.65rem;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.2rem;
+      box-shadow: 0 6px 14px rgba(42, 31, 22, 0.14);
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+
+    .closed-scroll-token:first-child { margin-left: 0; }
+    .closed-scroll-token:hover { transform: translateY(-4px); z-index: 3; border-color: var(--accent-vermilion); }
+    .closed-scroll-token.open-scroll { border-color: var(--accent-forest); background: #fff9eb; z-index: 4; }
+    .closed-scroll-token img { width: 44px; height: 58px; object-fit: contain; }
+
+    .inline-unrolled-scroll {
+      background:
+        linear-gradient(rgba(247, 237, 214, 0.95), rgba(247, 237, 214, 0.95)),
+        url("images/scroll.png") center/cover no-repeat;
+      border: 2px solid #b99b6b;
+      border-radius: var(--radius-md);
+      padding: 1.25rem 1.35rem;
+      box-shadow: 0 8px 20px rgba(42, 31, 22, 0.12);
+    }
+
+    /* Modal overlays: pop-up dragon and treat pantry dialogs. */
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(24, 17, 12, 0.65);
+      z-index: 55;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+
+    .modal-bg.open { display: flex; }
+
+    .modal-card {
+      background: var(--bg-card);
+      border: 2px solid var(--border-ink);
+      border-radius: var(--radius-lg);
+      max-width: 780px;
+      width: 100%;
+      max-height: 85vh;
+      overflow-y: auto;
+      padding: 1.35rem;
+    }
+
+    .treat-reward-banner {
+      display: flex;
+      gap: 0.85rem;
+      align-items: center;
+      margin-top: 0.9rem;
+      padding: 0.85rem;
+      border-radius: var(--radius-md);
+      background: #fff7e6;
+      border: 1.5px solid var(--accent-amber);
+    }
+
+    .treat-reward-banner img {
+      width: 68px;
+      height: 68px;
+      object-fit: cover;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-ink);
+    }
+
+    .pork-floss-banner {
+      display: flex;
+      gap: 1rem;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-top: 0.9rem;
+      padding: 1rem;
+      border-radius: var(--radius-md);
+      background: #fbe6e2;
+      border: 1.5px solid var(--accent-vermilion);
+    }
+
+    .pork-floss-banner img {
+      width: 112px;
+      height: 112px;
+      object-fit: cover;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-ink);
+    }
+
+    .pantry-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 0.9rem;
+      margin-top: 0.9rem;
+    }
+
+    .pantry-tile {
+      background: var(--bg-scroll);
+      border: 1px solid var(--border-ink);
+      border-radius: var(--radius-md);
+      padding: 0.7rem;
+      text-align: center;
+    }
+
+    .pantry-tile img {
+      width: 100%;
+      height: 115px;
+      object-fit: cover;
+      border-radius: var(--radius-sm);
+      margin-bottom: 0.45rem;
+    }
+
+    .pantry-tile.locked img { filter: grayscale(85%) opacity(0.5); }
+
+    .tea-guest-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 0.8rem;
+      margin-top: 0.9rem;
+    }
+
+    .tea-guest-card {
+      display: grid;
+      gap: 0.65rem;
+      padding: 0.85rem;
+      border: 1px solid var(--border-ink);
+      border-radius: var(--radius-md);
+      background: #fffdf7;
+    }
+
+    .tea-guest-profile {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+    }
+
+    .tea-guest-profile img {
+      width: 52px;
+      height: 52px;
+      object-fit: cover;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-ink);
+    }
+
+    .tea-history-placeholder {
+      margin-top: 0.7rem;
+      padding: 0.75rem;
+      border-left: 3px solid var(--accent-amber);
+      background: #fff7e6;
+      color: var(--ink-secondary);
+    }
+
+    /* Responsive layout: collapse multi-column sections on smaller screens. */
+    @media (max-width: 900px) {
+      .world-overlay,
+      .decks-grid,
+      .slim-strip,
+      .two-col,
+      .companion-picker,
+      .temple-stage-grid {
+        grid-template-columns: 1fr;
+      }
+      .stage-beat-actions { align-items: flex-start; }
+      .treat-shelf-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <!-- Background music and exercise/chapter feedback sounds. -->
+  <audio id="bgmAudio" src="audio/bgm-cozy.mp3" loop preload="auto"></audio>
+  <audio id="sfxSuccessAudio" src="audio/sfx-treat-success.mp3" preload="auto"></audio>
+  <audio id="sfxDisgustAudio" src="audio/sfx-treat-disgust.mp3" preload="auto"></audio>
+
+  <!-- Start screen: player and critter selection. -->
+  <section class="login-screen" id="loginScreen">
+    <div class="login-card">
+      <h1 class="login-title">Formosan Critter Chronicles</h1>
+      <p class="login-subtitle">
+        Press your character card to step right into the learning hub—each person travels with their Formosan critter companion.
+      </p>
+      <p id="loginSyncStatus" role="status" aria-live="polite" style="font-size: 0.8rem; color: var(--ink-secondary);">
+        Choose your critter to load its shared progress.
+      </p>
+      <p style="font-size: 0.76rem; color: var(--ink-secondary);">
+        Cloud saves are shared by character profile and are not private.
+      </p>
+
+      <div class="companion-picker" id="companionPicker">
+        <button type="button" class="companion-option" data-person="Joey" data-critter="Marten" data-companion="images/joey-marten.jpeg">
+          <img src="images/joey-marten.jpeg" alt="Joey and Marten" />
+          <span>Joey</span>
+          <span class="critter-sub">Marten Companion</span>
+        </button>
+        <button type="button" class="companion-option" data-person="Laurenz" data-critter="Bear" data-companion="images/laurenz-bear.jpeg">
+          <img src="images/laurenz-bear.jpeg" alt="Laurenz and Bear" />
+          <span>Laurenz</span>
+          <span class="critter-sub">Bear Companion</span>
+        </button>
+        <button type="button" class="companion-option" data-person="Bettina" data-critter="Pangolin" data-companion="images/bettina-pangolin.jpeg">
+          <img src="images/bettina-pangolin.jpeg" alt="Bettina and Pangolin" />
+          <span>Bettina</span>
+          <span class="critter-sub">Pangolin Companion</span>
+        </button>
+        <button type="button" class="companion-option" data-person="Lukasz" data-critter="Macaque" data-companion="images/lukasz_macaque.jpeg">
+          <img src="images/lukasz_macaque.jpeg" alt="Lukasz and Macaque" />
+          <span>Lukasz</span>
+          <span class="critter-sub">Macaque Companion</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <div class="hidden" id="appShell">
+    <!-- Header: chapter tabs, overall progress, and display/audio controls. -->
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div>
+          <span class="brand-title">Formosan Critter Chronicles</span>
+          <span class="brand-sub" id="statusLine">Level 1 · Joey · Marten</span>
+          <div id="appSyncStatus" role="status" aria-live="polite" style="font-size: 0.68rem; color: #ebd3a6;"></div>
+        </div>
+
+        <nav class="nav-pills" id="mainNav">
+          <button type="button" class="nav-pill" id="homeNavBtn" data-view="home">Joey's Courtyard House</button>
+          <button type="button" class="nav-pill" data-view="pharmacy">Pharmacy</button>
+          <button type="button" class="nav-pill" data-view="temple">Temple</button>
+        </nav>
+
+        <div class="top-actions">
+          <button type="button" class="chip-btn music-on" id="toggleMusicBtn">🎵 Music: On</button>
+          <label class="volume-pill" for="musicVolumeSlider">
+            <span>Vol</span>
+            <input type="range" id="musicVolumeSlider" min="0" max="100" step="5" value="50" />
+            <span id="musicVolumeLabel">50%</span>
+          </label>
+          <button type="button" class="chip-btn toggle-active" id="togglePinyinBtn">Pinyin: On</button>
+          <button type="button" class="chip-btn toggle-active" id="toggleEnglishBtn">English: On</button>
+          <button type="button" class="chip-btn" id="openPantryBtn">
+            Treats <span class="badge-num" id="treatsBadge">0/8</span>
+          </button>
+          <button type="button" class="chip-btn" id="switchPlayerBtn">Switch</button>
+        </div>
+      </div>
+
+      <div class="topbar-inner" style="padding-top: 0.25rem; padding-bottom: 0.45rem;">
+        <div class="nav-pills" id="chapterTabs"></div>
+      </div>
+
+      <div class="progress-wrap">
+        <div class="progress-labels">
+          <span id="chapterProgressText">Chapter Readiness: 0%</span>
+          <span id="overallProgressText">Story Progress: 0/8 Chapters</span>
+        </div>
+        <div class="progress-bar-row">
+          <div class="progress-bar-bg">
+            <div class="progress-bar-fill" id="progressBarFill"></div>
+          </div>
+          <div class="answer-streak" id="answerStreak" aria-live="polite">No graded answers yet</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Chapter view: story, flashcards, exercises, and finish controls. -->
+    <main class="main-shell" id="chapterView">
+      <section class="world-stage">
+        <img class="world-bg" id="worldBg" src="images/bg-village.jpeg" alt="" />
+        <div class="world-overlay">
+          <div class="stage-cast" id="stageCast"></div>
+          <div>
+            <div class="stage-kicker" id="stageKicker"></div>
+            <h1 class="stage-title" id="stageTitle"></h1>
+            <p class="stage-line" id="stageLine"></p>
+          </div>
+          <div class="stage-beat-actions">
+            <span class="beat-counter-tag" id="stageBeatCounter">Beat 1/3</span>
+            <button type="button" class="secondary-btn" id="nextBeatBtn">Next Story Beat</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="decks-grid" id="decksGrid">
+        <!-- Vocabulary Flashcards -->
+        <div class="card-panel" id="vocabPanel">
+          <div class="panel-top">
+            <h2 class="panel-heading">New Vocabulary Flashcards</h2>
+            <button type="button" class="secondary-btn" id="expandVocabBtn">Expand Screen</button>
+          </div>
+
+          <div class="flashcard-stage" id="vocabCardStage"></div>
+
+          <div class="flashcard-controls">
+            <button type="button" class="secondary-btn" id="prevVocabBtn">Prev</button>
+            <button type="button" class="secondary-btn" id="flipVocabBtn">Flip Card</button>
+            <button type="button" class="audio-btn" id="vocabAudioBtn" aria-pressed="false">🔊 Listen</button>
+            <button type="button" class="study-btn" id="vocabStudyBtn">Mark Studied</button>
+            <button type="button" class="secondary-btn" id="nextVocabBtn">Next</button>
+          </div>
+
+          <div class="flashcard-footer-counter">
+            <span id="vocabCardCounter">Vocab Card 1 of 1</span>
+            <span id="vocabStudiedCounter">Studied: 0/1</span>
+          </div>
+        </div>
+
+        <!-- Grammar Flashcards -->
+        <div class="card-panel" id="grammarPanel">
+          <div class="panel-top">
+            <h2 class="panel-heading" id="grammarDeckTitle">Grammar Flashcards</h2>
+            <button type="button" class="secondary-btn" id="expandGrammarBtn">Expand Screen</button>
+          </div>
+
+          <div class="flashcard-stage" id="grammarCardStage"></div>
+
+          <div class="flashcard-controls">
+            <button type="button" class="secondary-btn" id="prevGrammarBtn">Prev</button>
+            <button type="button" class="secondary-btn" id="flipGrammarBtn">Flip Card</button>
+            <button type="button" class="audio-btn" id="grammarAudioBtn" aria-pressed="false">🔊 Listen</button>
+            <button type="button" class="study-btn" id="grammarStudyBtn">Mark Studied</button>
+            <button type="button" class="secondary-btn" id="nextGrammarBtn">Next</button>
+          </div>
+
+          <div class="flashcard-footer-counter">
+            <span id="grammarCardCounter">Grammar Card 1 of 1</span>
+            <span id="grammarStudiedCounter">Studied: 0/1</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Active Chapter New Learning Practice -->
+      <section class="card-panel" id="practicePanel">
+        <div class="panel-top">
+          <h2 class="panel-heading">Active Chapter Practice — New Learning (Read · Write · Speak)</h2>
+          <div style="display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap;">
+            <button type="button" class="secondary-btn" id="togglePracticeBtn" aria-expanded="false" aria-controls="practiceContent">Practice</button>
+            <button type="button" class="secondary-btn" id="expandPracticeBtn">Expand Screen</button>
+          </div>
+        </div>
+
+        <div id="practiceContent" class="hidden">
+          <div style="display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; margin-bottom: 0.85rem;">
+            <span style="font-size: 0.84rem; font-weight: 700; color: var(--accent-forest);" id="exerciseProgressLabel">
+              0/3 Completed
+            </span>
+            <button type="button" class="secondary-btn" id="nextStudyPromptBtn">Next Prompt →</button>
+          </div>
+
+          <div class="two-col">
+            <!-- 1. Reading -->
+            <div class="exercise-box">
+              <div class="exercise-header-row">
+                <strong style="color: var(--accent-vermilion);" id="readStepLabel">1. Reading Check</strong>
+                <button type="button" class="secondary-btn" id="nextReadBtn">Next →</button>
+              </div>
+              <div class="exercise-instruction" id="readInstruction"></div>
+              <p class="exercise-prompt-main" id="readPrompt"></p>
+              <div class="exercise-subline py" id="readPromptPy"></div>
+              <div class="exercise-subline en" id="readPromptEn"></div>
+              <div class="choice-row" id="readOptions"></div>
+              <div id="readFeedback" class="answer-feedback" role="status" aria-live="polite"></div>
+              <div class="exercise-reveal-box hidden" id="readExplanationBox"></div>
+            </div>
+
+            <!-- 2. Writing -->
+            <div class="exercise-box">
+              <div class="exercise-header-row">
+                <strong style="color: var(--accent-forest);" id="writeStepLabel">2. Writing Practice</strong>
+                <div style="display: flex; gap: 0.35rem;">
+                  <button type="button" class="secondary-btn" id="toggleWriteSolutionBtn">Show Solution</button>
+                  <button type="button" class="secondary-btn" id="nextWriteBtn">Next →</button>
+                </div>
+              </div>
+              <div class="exercise-instruction" id="writeInstruction"></div>
+              <p class="exercise-prompt-main" id="writePrompt"></p>
+              <div class="exercise-subline py" id="writePromptPy"></div>
+              <div class="exercise-subline en" id="writePromptEn"></div>
+              <div style="display: flex; gap: 0.45rem; margin-top: 0.45rem;">
+                <input class="field-input" id="writeAnswerInput" type="text" placeholder="Type Traditional Chinese..." autocomplete="off" />
+                <button type="button" class="secondary-btn" id="checkWriteBtn">Check</button>
+              </div>
+              <div id="writeFeedback" class="answer-feedback" role="status" aria-live="polite"></div>
+              <div class="exercise-reveal-box hidden" id="writeSolutionBox"></div>
+            </div>
+          </div>
+
+          <!-- 3. Speaking -->
+          <div class="exercise-box" style="margin-top: 1rem;">
+            <div class="exercise-header-row">
+              <strong style="color: var(--accent-indigo);" id="speakStepLabel">3. Speaking Practice</strong>
+              <div style="display: flex; gap: 0.35rem;">
+                <button type="button" class="secondary-btn" id="toggleSpeakPhraseBtn">Show Phrase</button>
+                <button type="button" class="secondary-btn" id="nextSpeakBtn">Next →</button>
+              </div>
+            </div>
+            <div class="exercise-instruction" id="speakInstruction"></div>
+            <p class="exercise-prompt-main" id="speakPrompt"></p>
+            <div class="exercise-subline py" id="speakPromptPy"></div>
+            <div class="exercise-subline en" id="speakPromptEn"></div>
+            <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.6rem; margin-top: 0.45rem;">
+              <div id="speakTargetBox">
+                <span style="font-size: 1.15rem; font-weight: 700;" id="speakTargetZh"></span>
+                <span style="font-size: 0.9rem; color: var(--accent-forest); margin-left: 0.4rem;" id="speakTargetPy"></span>
+              </div>
+              <div style="display: flex; gap: 0.45rem;">
+                <button type="button" class="audio-btn" id="speakModelBtn" aria-pressed="false">🔊 Listen</button>
+                <button type="button" class="primary-btn" id="recordSpeakBtn" aria-pressed="false">🎤 Speak</button>
+              </div>
+            </div>
+            <div id="speakFeedback" style="margin-top: 0.45rem; font-size: 0.84rem; font-weight: 700; color: var(--ink-secondary);"></div>
+            <div class="exercise-reveal-box hidden" id="speakExplanationBox"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="slim-strip">
+        <div class="slim-card clickable" id="openLoreBtn" role="button" tabindex="0">
+          <img src="images/closed-scroll.png" alt="Closed cultural scroll" style="object-fit: contain; padding: 3px;" />
+          <div>
+            <div style="font-weight: 700; color: var(--accent-vermilion); font-size: 0.95rem;">Guidebook Fun Facts Scroll</div>
+            <div style="font-size: 0.82rem; color: var(--ink-secondary);">Click to unroll historical &amp; cultural notes for this chapter.</div>
+          </div>
+        </div>
+
+        <div class="slim-card" id="slimTreatCard"></div>
+      </section>
+
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.8rem;">
+        <div class="slim-card clickable" id="openPharmacyBtn" role="button" tabindex="0" style="flex: 1; min-width: 260px;">
+          <img src="images/pharmacist-deer.jpeg" alt="Pharmacist Deer" />
+          <div>
+            <div style="font-weight: 700; color: var(--accent-forest); font-size: 0.95rem;">Pharmacy Vocabulary Archive</div>
+            <div style="font-size: 0.82rem; color: var(--ink-secondary);" id="pharmacySummaryText">
+              Open the pharmacy to view words by topic or chapter.
+            </div>
+          </div>
+        </div>
+
+        <div style="text-align: right;">
+          <button type="button" class="primary-btn" id="completeChapterBtn">
+            Finish Chapter &amp; Receive Treat
+          </button>
+          <div id="gateHint" style="font-size: 0.78rem; color: var(--ink-secondary); margin-top: 0.25rem;"></div>
+        </div>
+      </div>
+    </main>
+
+    <!-- VIEW 2: Full-Screen Unrolled Scroll Lore -->
+    <section class="main-shell hidden" id="loreView">
+      <div class="lore-screen">
+        <img class="lore-bg" id="loreBg" src="images/bg-village.jpeg" alt="" />
+        <div class="unrolled-scroll-sheet">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; margin-bottom: 1rem;">
+            <span style="font-size: 0.8rem; font-weight: 700; color: var(--accent-vermilion);" id="loreKicker"></span>
+            <button type="button" class="secondary-btn" id="backFromLoreBtn">Back</button>
+          </div>
+          <h1 style="margin: 0 0 0.75rem; font-family: Georgia, 'Times New Roman', serif;" id="loreTitle"></h1>
+          <p style="margin: 0 0 1rem; font-size: 1rem;" id="loreBody"></p>
+          <p style="margin: 0; font-size: 0.92rem; color: var(--ink-secondary);" id="loreExtra"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: Pharmacy -->
+    <section class="main-shell hidden" id="pharmacyView">
+      <div class="card-panel">
+        <div class="scene-banner">
+          <img class="banner-bg" src="images/bg-tcm-pharmacy.jpeg" alt="Traditional herbal pharmacy" />
+          <div class="scene-banner-scrim">
+            <div style="display: flex; align-items: center; gap: 0.85rem;">
+              <div class="char-card">
+                <img class="char-thumb" src="images/pharmacist-deer.jpeg" alt="Pharmacist Deer" />
+                <span class="char-label">Pharmacist Deer</span>
+              </div>
+              <div>
+                <h1 class="panel-heading" style="color: #fffaf0;">Pharmacy Vocabulary Index &amp; Review</h1>
+                <div style="font-size: 0.85rem; color: #f5dfb6;">
+                  Herbal Apothecary · Browse by Topic or Chapter · Review Studied Words
+                </div>
+              </div>
+            </div>
+            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+              <button type="button" class="secondary-btn" id="openPharmacyLoreBtn">📜 Pharmacy Scroll</button>
+              <button type="button" class="secondary-btn" id="backFromPharmacyBtn">Back to Chapter</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="filter-row" id="groupModeRow">
+          <button type="button" class="secondary-btn group-mode-btn active" data-mode="topic" aria-pressed="true">Group by Topic</button>
+          <button type="button" class="secondary-btn group-mode-btn" data-mode="chapter" aria-pressed="false">Group by Chapter</button>
+        </div>
+
+        <div class="filter-row" id="masteryFilterRow">
+          <button type="button" class="filter-btn active" data-mastery="all">All Words</button>
+          <button type="button" class="filter-btn" data-mastery="review">Needs Review</button>
+          <button type="button" class="filter-btn" data-mastery="mastered">Mastered</button>
+        </div>
+
+        <div class="filter-row" id="subFilterRow"></div>
+        <div class="pharmacy-grid" id="pharmacyGrid"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 4: Courtyard House -->
+    <section class="main-shell hidden" id="homeView">
+      <div class="card-panel">
+        <div class="scene-banner">
+          <img class="banner-bg" src="images/bg-hokkien-courtyard.jpeg" alt="Hokkien courtyard house" />
+          <div class="scene-banner-scrim">
+            <div style="display: flex; align-items: center; gap: 0.85rem;">
+              <div class="char-card">
+                <img class="char-thumb" id="homeCompanionImg" src="images/joey-marten.jpeg" alt="" />
+                <span class="char-label" id="homeCompanionLabel">Joey &amp; Marten</span>
+              </div>
+              <div>
+                <h1 class="panel-heading" id="homeHeading" style="color: #fffaf0;">Joey's Courtyard House</h1>
+                <div style="font-size: 0.85rem; color: #f5dfb6;" id="homeSubtitle">
+                  Hokkien Courtyard House · Living Room Study &amp; Treat Shelf
+                </div>
+              </div>
+            </div>
+            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+              <button type="button" class="secondary-btn" id="openArchLoreBtn">📜 Architecture Scroll</button>
+              <button type="button" class="secondary-btn" id="backFromHomeBtn">Back to Chapter</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="two-col" style="margin-bottom: 1.15rem;">
+          <div class="scene-banner" style="min-height: 190px; margin-bottom: 0;">
+            <img class="banner-bg" src="images/bg-living-room.jpeg" alt="Living Room Study Area" />
+            <div class="scene-banner-scrim">
+              <div>
+                <strong style="font-size: 1rem; color: #f6cf86;">Living Room Study Area</strong>
+                <div style="font-size: 0.84rem; color: #fffaf0;">
+                  Quiet table, books, and warm tea for revising your own vocabulary, tagged notes, and mastery checks.
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flashcard-stage" style="text-align: left; min-height: 190px; justify-content: flex-start;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+              <strong style="color: var(--accent-vermilion);">Treat Bookshelf (8 Slots)</strong>
+              <span style="font-size: 0.82rem; color: var(--ink-secondary);" id="shelfProgressLabel">0/8 Treats Displayed</span>
+            </div>
+            <div class="treat-shelf-grid" id="treatShelfGrid"></div>
+          </div>
+        </div>
+
+        <div class="filter-row" id="homeSectionButtons" style="margin-bottom: 1.1rem;">
+          <button type="button" class="secondary-btn active-tab" data-home-sec="vocab">Own Vocabulary &amp; Review</button>
+          <button type="button" class="secondary-btn" data-home-sec="notebook">Courtyard Notebook</button>
+          <button type="button" class="secondary-btn" data-home-sec="library">Revision Library &amp; Mastery Check</button>
+          <button type="button" class="secondary-btn" data-home-sec="tea">Tea Ceremony</button>
+        </div>
+
+        <div id="homeSecVocab" class="two-col">
+          <form class="flashcard-stage" id="customVocabForm" style="text-align: left; min-height: auto; gap: 0.55rem;">
+            <strong style="color: var(--accent-forest);">Add Own Vocabulary</strong>
+            <input class="field-input" id="customZhInput" type="text" placeholder="Traditional Chinese (e.g., 紅磚)" required />
+            <input class="field-input" id="customPyInput" type="text" placeholder="Pinyin (e.g., hóngzhuān)" required />
+            <input class="field-input" id="customEnInput" type="text" placeholder="English (e.g., Red Brick)" required />
+            <select class="field-select" id="customTopicSelect">
+              <option value="Greetings & Names">Greetings &amp; Names</option>
+              <option value="Family & Origins">Family &amp; Origins</option>
+              <option value="Food, Drink & Preferences">Food, Drink &amp; Preferences</option>
+              <option value="Location, Time & Daily Life">Location, Time &amp; Daily Life</option>
+              <option value="Numbers, Dates & Invitations">Numbers, Dates &amp; Invitations</option>
+              <option value="Shopping, Prices & Wellness">Shopping, Prices &amp; Wellness</option>
+              <option value="Random Shit">Random Shit</option>
+
+            </select>
+            <button class="primary-btn" type="submit">Add to Own Vocabulary</button>
+          </form>
+
+          <div class="flashcard-stage" style="text-align: left; min-height: auto; justify-content: flex-start;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.6rem;">
+              <strong style="color: var(--accent-indigo);">Home Review Deck</strong>
+              <span style="font-size: 0.82rem; color: var(--ink-secondary);" id="homeReviewCount">0 cards</span>
+            </div>
+            <div class="flashcard-stage" id="homeReviewStage" style="min-height: 195px; background: #fffdf7;"></div>
+            <div class="flashcard-controls">
+              <button type="button" class="secondary-btn" id="homeFlipBtn">Flip</button>
+              <button type="button" class="audio-btn" id="homeAudioBtn" aria-pressed="false">🔊 Listen</button>
+              <button type="button" class="study-btn" id="homeReviewAgainBtn">Needs Review</button>
+              <button type="button" class="study-btn studied" id="homeMasterBtn">Mastered ✓</button>
+              <button type="button" class="secondary-btn" id="homeNextReviewBtn">Next</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="homeSecNotebook" class="hidden">
+          <div class="flashcard-stage" style="text-align: left; min-height: auto; gap: 0.6rem;">
+            <strong style="color: var(--accent-vermilion);">Courtyard Notebook (Tagged Notes)</strong>
+            <div style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
+              <input class="field-input" id="noteTextInput" type="text" placeholder="Write a study note or observation..." style="flex: 2; min-width: 220px;" />
+              <select class="field-select" id="noteTagSelect" style="flex: 1; min-width: 160px;">
+                <option value="Topic: Greetings & Names">Topic: Greetings &amp; Names</option>
+                <option value="Topic: Food, Drink & Preferences">Topic: Food, Drink &amp; Preferences</option>
+                <option value="Chapter: 1. Village">Chapter: 1. Village</option>
+                <option value="Chapter: 2. Alishan">Chapter: 2. Alishan</option>
+                <option value="Chapter: 3. Night Market">Chapter: 3. Night Market</option>
+                <option value="Chapter: 4. Jiufen">Chapter: 4. Jiufen</option>
+                <option value="Chapter: 5. Pharmacy">Chapter: 5. Pharmacy</option>
+                <option value="Chapter: 6. Hualien">Chapter: 6. Hualien</option>
+                <option value="Chapter: 7. Lukang">Chapter: 7. Lukang</option>
+                <option value="Chapter: 8. Highland Trail">Chapter: 8. Highland Trail</option>
+                <option value="Tag: Characters & Meaning">Tag: Characters &amp; Meaning</option>
+                <option value="Random Shit">Random Shit</option>
+              </select>
+              <button type="button" class="primary-btn" id="addTaggedNoteBtn">Add Note</button>
+            </div>
+            <div id="taggedNotesList" style="display: grid; gap: 0.5rem; margin-top: 0.35rem;"></div>
+          </div>
+        </div>
+
+        <div id="homeSecLibrary" class="hidden">
+          <div class="flashcard-stage" style="text-align: left; min-height: auto; gap: 0.75rem;">
+            <div class="library-header-row">
+              <div>
+                <strong style="color: var(--accent-forest);">Revision Library</strong>
+                <div style="font-size: 0.82rem; color: var(--ink-secondary);">
+                  Practice right here—<strong>Repeatable Drill</strong> can be reset and redone anytime; <strong>Mastery Check</strong> checks what you've learned.
+                </div>
+              </div>
+              <div class="library-controls">
+                <div class="library-order-controls">
+                  <button type="button" class="secondary-btn library-order-btn" id="libShuffleBtn" aria-pressed="false">Shuffle</button>
+                  <button type="button" class="secondary-btn library-order-btn" id="libOrderBtn" aria-pressed="true">Order</button>
+                </div>
+                <div class="library-mode-controls">
+                  <button type="button" class="filter-btn active" id="libModeDrillBtn">Repeatable Drill</button>
+                  <button type="button" class="filter-btn" id="libModeCheckBtn">Mastery Check</button>
+                </div>
+              </div>
+
+            </div>
+
+            <div class="filter-row" id="libraryChapterRow"></div>
+            <div id="libraryPromptBox" style="background: #fffdf7; border: 1px solid var(--border-ink); border-radius: var(--radius-md); padding: 1rem;"></div>
+          </div>
+        </div>
+
+        <div id="homeSecTea" class="hidden">
+          <div class="flashcard-stage" style="text-align: left; min-height: auto; gap: 0.55rem;">
+            <strong style="color: var(--accent-vermilion);">Taiwan Tea Ceremony · Invite a Study Guest</strong>
+            <p style="margin: 0; color: var(--ink-secondary);">
+              Invite another learner and their critter to tea. Their profile's personal vocabulary joins your Home Review Deck while they are invited.
+              This is not a live invitation, and shared profile saves are public.
+            </p>
+            <!-- Replace this placeholder with the tea ceremony's historical background when it is ready. -->
+            <div class="tea-history-placeholder" id="teaCeremonyHistory">
+              <strong>Historical background placeholder:</strong> Add the tea ceremony story here when ready.
+            </div>
+            <div class="tea-guest-grid" id="teaGuestGrid"></div>
+            <div class="flashcard-stage" style="text-align: left; min-height: auto; gap: 0.55rem;">
+              <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.4rem;">
+                <strong style="color: var(--accent-indigo);">Tea Table Vocabulary Study</strong>
+                <span style="font-size: 0.82rem; color: var(--ink-secondary);" id="teaReviewCount">0 guest cards</span>
+              </div>
+              <div class="flashcard-stage" id="teaReviewStage" style="min-height: 195px; background: #fffdf7;"></div>
+              <div class="flashcard-controls">
+                <button type="button" class="secondary-btn" id="teaReviewFlipBtn" aria-pressed="false">Flip</button>
+                <button type="button" class="audio-btn" id="teaReviewAudioBtn" aria-pressed="false">🔊 Listen</button>
+                <button type="button" class="study-btn" id="teaReviewAgainBtn">Needs Review</button>
+                <button type="button" class="study-btn studied" id="teaReviewMasterBtn">Mastered ✓</button>
+                <button type="button" class="secondary-btn" id="teaReviewNextBtn">Next</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 5: Temple -->
+    <section class="main-shell hidden" id="templeView">
+      <div class="card-panel">
+        <div class="scene-banner">
+          <img class="banner-bg" src="images/bg-temple.jpeg" alt="Spiritual temple courtyard" />
+          <div class="scene-banner-scrim">
+            <div>
+              <h1 class="panel-heading" style="color: #fffaf0;">Temple of Wisdom &amp; Dragon Scrolls</h1>
+              <div style="font-size: 0.85rem; color: #f5dfb6;">
+                Only Dragon Scrolls you have unlocked appear here. Click a scroll to unroll it beside the Dragon of Wisdom.
+              </div>
+            </div>
+            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+              <button type="button" class="secondary-btn" id="openTempleLoreBtn">📜 Temple Scroll</button>
+              <button type="button" class="secondary-btn" id="backFromTempleBtn">Back to Chapter</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="temple-stage-grid">
+          <div class="dragon-showcase">
+            <img src="images/dragon-wisdom.jpeg" alt="Dragon of Wisdom" />
+            <div class="char-label">Dragon of Wisdom</div>
+          </div>
+
+          <div style="display: grid; gap: 0.9rem;">
+            <div>
+              <strong style="color: var(--accent-vermilion); font-size: 0.92rem;" id="templeScrollsHeading">Unlocked Scrolls</strong>
+              <div class="scroll-stack-strip" id="templeScrollStack"></div>
+            </div>
+
+            <div class="inline-unrolled-scroll" id="templeActiveScrollReader"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Dragon of Wisdom Modal -->
+  <div class="modal-bg" id="dragonModal">
+    <div class="modal-card">
+      <div class="panel-top">
+        <h2 class="panel-heading" style="color: var(--accent-vermilion);" id="dragonModalHeading">🐉 Dragon of Wisdom</h2>
+        <button type="button" class="primary-btn" id="closeDragonBtn">Continue</button>
+      </div>
+      <div style="display: flex; gap: 1rem; align-items: center; flex-wrap: wrap;">
+        <div class="char-card large">
+          <img class="char-thumb" src="images/dragon-wisdom.jpeg" alt="Dragon of Wisdom" />
+          <span class="char-label">Dragon of Wisdom</span>
+        </div>
+        <div style="flex: 1; min-width: 240px;">
+          <div style="font-size: 0.78rem; font-weight: 700; color: var(--accent-forest);" id="dragonChapterTag"></div>
+          <h3 style="margin: 0.2rem 0 0.4rem; font-family: Georgia, serif;" id="dragonTitle"></h3>
+          <p style="margin: 0; font-size: 0.95rem;" id="dragonMessage"></p>
+          <div class="treat-reward-banner hidden" id="dragonTreatRewardBox">
+            <img id="dragonTreatImg" src="images/treats-mung-bean-pastry.jpeg" alt="" />
+            <div>
+              <div style="font-size: 0.76rem; font-weight: 700; color: var(--accent-vermilion);">Treat Received for the Road Ahead</div>
+              <div style="font-weight: 700; font-size: 1rem;" id="dragonTreatTitle"></div>
+              <div style="font-size: 0.84rem; color: var(--ink-secondary);" id="dragonTreatNote"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="porkFlossModal" role="dialog" aria-modal="true" aria-labelledby="porkFlossHeading">
+    <div class="modal-card">
+      <div class="panel-top">
+        <h2 class="panel-heading" style="color: var(--accent-vermilion);" id="porkFlossHeading">🥢 Pork Floss Consequence</h2>
+        <button type="button" class="primary-btn" id="closePorkFlossBtn">Okay, I'll try again</button>
+      </div>
+      <div class="pork-floss-banner">
+        <img src="images/treats-bù-pork-floss.jpeg" alt="Pork floss, an unwanted treat" />
+        <div>
+          <strong id="porkFlossStreak"></strong>
+          <p style="margin: 0.4rem 0 0;">No tasty treat this time—you've earned pork floss. Get one answer correct to reset your wrong-answer streak.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Treats Pantry Modal -->
+  <div class="modal-bg" id="pantryModal">
+    <div class="modal-card">
+      <div class="panel-top">
+        <h2 class="panel-heading" id="pantryHeading">Joey's Pantry</h2>
+        <button type="button" class="secondary-btn" id="closePantryBtn">Close</button>
+      </div>
+      <p id="companionTreatReaction" style="margin: 0 0 0.6rem; font-size: 0.92rem; color: var(--accent-forest); font-weight: 700;"></p>
+      <div class="pantry-grid" id="pantryGrid"></div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    // CSV helpers: safely read spreadsheet-style text, including quoted commas.
+    function parseCSV(text) {
+      if (!text) return [];
+      if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+
+      const rows = [];
+      let row = [];
+      let cur = "";
+      let inQuotes = false;
+
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        const next = text[i + 1];
+
+        if (inQuotes) {
+          if (ch === '"' && next === '"') {
+            cur += '"';
+            i++;
+          } else if (ch === '"') {
+            inQuotes = false;
+          } else {
+            cur += ch;
+          }
+        } else if (ch === '"') {
+          inQuotes = true;
+        } else if (ch === ",") {
+          row.push(cur);
+          cur = "";
+        } else if (ch === "\r" && next === "\n") {
+          row.push(cur);
+          rows.push(row);
+          row = [];
+          cur = "";
+          i++;
+        } else if (ch === "\n" || ch === "\r") {
+          row.push(cur);
+          rows.push(row);
+          row = [];
+          cur = "";
+        } else {
+          cur += ch;
+        }
+      }
+      if (cur.length > 0 || row.length > 0) {
+        row.push(cur);
+        rows.push(row);
+      }
+      if (rows.length < 2) return [];
+
+      const headers = rows[0].map((h) => h.trim().toLowerCase());
+      return rows
+        .slice(1)
+        .filter((r) => r.some((cell) => cell.trim() !== ""))
+        .map((r) => {
+          const obj = {};
+          headers.forEach((h, idx) => {
+            if (!h) return;
+            obj[h] = (r[idx] || "").trim();
+          });
+          if (r.length > headers.length) {
+            const lastHeader = headers[headers.length - 1];
+            const extra = r.slice(headers.length).map((s) => s.trim()).filter(Boolean).join(", ");
+            if (extra) {
+              obj[lastHeader] = obj[lastHeader] ? `${obj[lastHeader]}, ${extra}` : extra;
+            }
+          }
+          return obj;
+        });
+    }
+
+    async function fetchCSVOptional(paths) {
+      const candidates = Array.isArray(paths) ? paths : [paths];
+      for (const path of candidates) {
+        try {
+          const res = await fetch(path, { cache: "no-store" });
+          if (!res.ok) continue;
+          const txt = await res.text();
+          const parsed = parseCSV(txt);
+          if (parsed.length > 0) return parsed;
+        } catch (_) {}
+      }
+      return null;
+    }
+
+    // Visual maps: link curriculum entries to chapter backgrounds and treat images.
+    const TREAT_IMAGE_BY_ID = {
+      t1: "images/treats-mung-bean-pastry.jpeg",
+      t2: "images/treats-pineapple-cake.jpeg",
+      t3: "images/treats-railway-bento.jpeg",
+      t4: "images/treats-ruby-tea.jpeg",
+      t5: "images/treats-taro-balls.jpeg",
+      t6: "images/treats-xiao-long-bao.jpeg",
+      t7: "images/treats-bubble-tea.jpeg",
+      t8: "images/treats-alishan-oolong.jpeg"
+    };
+
+    const ORDERED_TREAT_IMAGES = [
+      "images/treats-mung-bean-pastry.jpeg",
+      "images/treats-pineapple-cake.jpeg",
+      "images/treats-railway-bento.jpeg",
+      "images/treats-ruby-tea.jpeg",
+      "images/treats-taro-balls.jpeg",
+      "images/treats-xiao-long-bao.jpeg",
+      "images/treats-bubble-tea.jpeg",
+      "images/treats-alishan-oolong.jpeg"
+    ];
+
+    function resolveTreatImage(row, idx) {
+      if (row.img) return row.img;
+      const idKey = (row.id || "").toLowerCase();
+      if (TREAT_IMAGE_BY_ID[idKey]) return TREAT_IMAGE_BY_ID[idKey];
+      return ORDERED_TREAT_IMAGES[idx % ORDERED_TREAT_IMAGES.length];
+    }
+
+    const CHAPTER_VISUALS = {
+      1: { bg: "images/bg-village.jpeg", npc: null, guideName: "Trail Guide" },
+      2: { bg: "images/bg-alishan-forest.jpeg", npc: { src: "images/conductor-bird.jpeg", label: "Conductor Bird" }, guideName: "Conductor Bird" },
+      3: { bg: "images/bg-nightmarket.jpeg", npc: { src: "images/vendor-boar.jpeg", label: "Vendor Boar" }, guideName: "Vendor Boar" },
+      4: { bg: "images/bg-jiufen-teahouse.jpeg", npc: null, guideName: "Teahouse Host" },
+      5: { bg: "images/bg-tcm-pharmacy.jpeg", npc: { src: "images/pharmacist-deer.jpeg", label: "Pharmacist Deer" }, guideName: "Pharmacist Deer" },
+      6: { bg: "images/bg-hualien.jpeg", npc: null, guideName: "Harbour Guide" },
+      7: { bg: "images/bg-lukang.jpeg", npc: { src: "images/historic-guide-clouded-leopard.jpeg", label: "Historic Guide Clouded Leopard" }, guideName: "Historic Guide Clouded Leopard" },
+      8: { bg: "images/bg-highland-trail.jpeg", npc: { src: "images/hiking-guide-serow.jpeg", label: "Hiking Guide Serow" }, guideName: "Hiking Guide Serow" }
+    };
+
+    function getChapterNumber(val) {
+      if (val === null || val === undefined) return null;
+      const s = String(val).trim();
+      if (/^\d+$/.test(s)) return Number(s);
+      const m = s.match(/(?:ch\.?|chapter|lesson)\s*0*(\d+)|^0*(\d+)(?:\.|\b)/i);
+      return m ? Number(m[1] || m[2]) : null;
+    }
+
+    function sameChapter(a, b) {
+      if (!a || !b) return false;
+      const na = getChapterNumber(a);
+      const nb = getChapterNumber(b);
+      if (na !== null && nb !== null) return na === nb;
+      const sa = String(a).trim().toLowerCase();
+      const sb = String(b).trim().toLowerCase();
+      return sa === sb || sa.includes(sb) || sb.includes(sa);
+    }
+
+    function normalizeChineseText(str) {
+      return String(str || "")
+        .trim()
+        .replace(/\s+/g, "")
+        .replace(/[，。？！、；：]/g, "")
+        .replace(/[,?!.;:]/g, "")
+        .toLowerCase();
+    }
+
+    function parseGrammarExamples(examplesStr) {
+      if (!examplesStr) return [];
+      return examplesStr
+        .split("|")
+        .map((chunk) => chunk.trim())
+        .filter(Boolean)
+        .map((chunk) => {
+          const m = chunk.match(/^(.+?)\s*\((.+?)\s+-\s+(.+)\)$/);
+          if (m) return { zh: m[1].trim(), py: m[2].trim(), en: m[3].trim() };
+          const m2 = chunk.match(/^(.+?)\s*\((.+)\)$/);
+          if (m2) return { zh: m2[1].trim(), py: m2[2].trim(), en: "" };
+          return { zh: chunk, py: "", en: "" };
+        });
+    }
+
+    function defaultInstructionForType(exerciseType, grammarPoint) {
+      const et = String(exerciseType || "").toLowerCase();
+      const map = {
+        fill_in_the_blank: "Fill in the blank with the appropriate Chinese word or phrase.",
+        question_formation: "Form a natural Chinese question based on the cue or response.",
+        short_answer: "Give a clear, natural short answer in Traditional Chinese.",
+        picture_qa: "Answer the question based on the context or picture prompt.",
+        sentence_completion: "Complete the sentence logically using the target structure.",
+        word_order: "Arrange the words or phrases in the correct Mandarin word order.",
+        sentence_transformation: "Rewrite or transform the sentence using the target grammar pattern.",
+        picture_fill: "Complete the phrase or sentence with the right number, measure word, or expression.",
+        verb_reduplication: "Reduplicate the verb to express a brief or softened action.",
+        storytelling: "Express the situation in Mandarin using the target grammar structure.",
+        picture_description: "Describe the scene or situation in Mandarin.",
+        classroom_activity: "Say or write the appropriate response for this scenario."
+      };
+      if (map[et]) return map[et];
+      if (grammarPoint) return `Practice using ${grammarPoint} in Traditional Chinese.`;
+      return "Complete the Chinese exercise carefully.";
+    }
+
+    // Curriculum builder: combines CSV chapters, vocabulary, grammar, exercises, and rewards.
+    function buildChaptersFromData(chapterRows, vocabRows, grammarRows, exerciseRows, scrollRows, treatRows) {
+      const sourceChapters = (chapterRows && chapterRows.length > 0)
+        ? chapterRows
+        : Array.from({ length: 8 }, (_, i) => ({
+            id: `ch${i + 1}`,
+            chapter: `Ch. ${i + 1}`,
+            treat_id: `t${i + 1}`
+          }));
+
+      return sourceChapters.map((r, index) => {
+        const chNum = getChapterNumber(r.id || r.chapter) || (index + 1);
+        const vis = CHAPTER_VISUALS[chNum] || CHAPTER_VISUALS[((chNum - 1) % 8) + 1];
+        const rawId = r.id || `ch${chNum}`;
+        const label = r.chapter || r.label || `Ch. ${chNum}`;
+        const tab = r.tab || label.replace(/^Ch\.\s*/i, "");
+        const title = r.title || label;
+        const kicker = r.kicker || (r.topic ? `Chapter ${chNum} · ${r.topic}` : `Chapter ${chNum}`);
+        const bg = r.bg || vis.bg;
+        const npc = r.npc_src ? { src: r.npc_src, label: r.npc_label || "Guide" } : vis.npc;
+        const guideName = r.guide_name || r.npc_label || vis.guideName;
+
+        const matchedTreat = treatRows.find((t) => t.id === r.treat_id) || treatRows[index];
+        const treatId = matchedTreat ? matchedTreat.id : (r.treat_id || `t${chNum}`);
+
+        const chVocab = vocabRows.filter(
+          (v) => sameChapter(v.chapter, chNum) || sameChapter(v.chapter, label) || sameChapter(v.chapter_id, rawId)
+        );
+
+        const chGrammar = grammarRows
+          .filter((g) => sameChapter(g.lesson || g.chapter, chNum) || sameChapter(g.lesson || g.chapter, label))
+          .map((g, gi) => {
+            const parsedEx = parseGrammarExamples(g.examples || "");
+            const firstEx = parsedEx[0] || { zh: g.grammar_point || "", py: "", en: "" };
+            const lessonTitle = [g.lesson_title_zh, g.lesson_title_en].filter(Boolean).join(" · ");
+            const allExamplesHtml = parsedEx.length > 0
+              ? `<div><strong>Examples:</strong><ul style="margin:0.25rem 0 0;padding-left:1.2rem;">${parsedEx.map((ex) => `<li><strong>${ex.zh}</strong>${ex.py ? ` (${ex.py})` : ""}${ex.en ? ` — ${ex.en}` : ""}</li>`).join("")}</ul></div>`
+              : "";
+
+            return {
+              id: g.code ? `g_${g.code}_${gi}` : `${rawId}_g${gi + 1}`,
+              code: g.code || "",
+              lesson: g.lesson || "",
+              lessonTitle,
+              section: g.grammar_section || "",
+              point: g.grammar_point || "",
+              zh: firstEx.zh,
+              py: firstEx.py,
+              en: firstEx.en,
+              tip: [
+                lessonTitle ? `<div><strong>Lesson ${g.lesson ? `${g.lesson}: ` : ""}${lessonTitle}</strong></div>` : "",
+                g.grammar_point ? `<div><strong>${g.grammar_section ? `${g.grammar_section} — ` : ""}${g.grammar_point}</strong>${g.code ? ` <span>[${g.code}]</span>` : ""}</div>` : "",
+                g.function ? `<div><strong>Function:</strong> ${g.function}</div>` : "",
+                g.structure ? `<div><strong>Structure:</strong> ${g.structure}</div>` : "",
+                g.negation_and_questions_notes ? `<div><strong>Negation &amp; Questions Notes:</strong> ${g.negation_and_questions_notes}</div>` : "",
+                allExamplesHtml
+              ].filter(Boolean).join("")
+            };
+          });
+
+        const chEx = exerciseRows.filter(
+          (e) => sameChapter(e.chapter, chNum) || sameChapter(e.chapter, label) || sameChapter(e.chapter_id, rawId)
+        );
+
+        const reads = [];
+        const writes = [];
+        const speaks = [];
+        const poolAnswersZh = chEx.map((x) => (x.answer_zh || x.answer || "").trim()).filter(Boolean);
+
+        chEx.forEach((e, eIdx) => {
+          const skill = (e.skill || "").trim().toLowerCase();
+          const exType = (e.exercise_type || e.exercise_format || "").trim().toLowerCase();
+          const gPoint = (e.grammar_point || "").trim();
+          const instruction = (e.instruction || "").trim() || defaultInstructionForType(exType, gPoint);
+          const promptMain = (e.prompt_zh || e.prompt || "").trim();
+          const promptPy = (e.prompt_py || e.pinyin || "").trim();
+          const promptEn = (e.prompt_en || e.english || "").trim();
+          const ansZh = (e.answer_zh || e.answer || "").trim();
+          const ansPy = (e.answer_py || "").trim();
+          const ansEn = (e.answer_en || "").trim();
+          const explanation = (e.explanation || "").trim();
+          const metaTag = [gPoint, exType.replace(/_/g, " ")].filter(Boolean).join(" · ");
+
+          const csvOptions = [e.option_1_zh, e.option_2_zh, e.option_3_zh, e.option_4_zh]
+            .map((s) => (s || "").trim())
+            .filter(Boolean);
+
+          let options = csvOptions;
+          if (options.length === 0 && ansZh) {
+            const otherAnswers = [...new Set(poolAnswersZh.filter((a) => a !== ansZh))];
+            const fallbackDistractors = chVocab.map((v) => v.zh).filter((z) => z && z !== ansZh);
+            const distractors = [...otherAnswers, ...fallbackDistractors]
+              .filter((v, i, arr) => arr.indexOf(v) === i)
+              .slice(0, 3);
+            options = [ansZh, ...distractors];
+            if (options.length > 1) {
+              const rot = eIdx % options.length;
+              options.push(...options.splice(0, rot));
+            }
+          }
+
+          const baseObj = {
+            id: e.id || `${rawId}_ex_${eIdx}`,
+            metaTag,
+            instruction,
+            prompt: promptMain,
+            promptPy,
+            promptEn,
+            options,
+            answer: ansZh,
+            answerPy: ansPy,
+            answerEn: ansEn,
+            zh: ansZh,
+            py: ansPy,
+            en: ansEn,
+            explanation
+          };
+
+          const isSpeaking =
+            skill === "speaking" ||
+            ["classroom_activity", "storytelling", "picture_description", "short_answer", "situational_qa", "roleplay_prompt", "picture_narration"].includes(exType);
+          const isReading = skill === "reading" && options.length > 0 && ansZh;
+
+          if (isSpeaking) {
+            speaks.push({
+              ...baseObj,
+              zh: ansZh || promptMain,
+              py: ansPy || promptPy,
+              en: ansEn || promptEn
+            });
+          } else if (isReading) {
+            reads.push(baseObj);
+          } else {
+            writes.push(baseObj);
+          }
+        });
+
+        const fallbackVocabPool = chVocab.length > 0 ? chVocab : vocabRows.slice(0, 8);
+
+        if (reads.length === 0) {
+          if (fallbackVocabPool.length > 0) {
+            const allMeanings = vocabRows.map((v) => v.en).filter(Boolean);
+            fallbackVocabPool.slice(0, 8).forEach((v, idx) => {
+              const distractors = allMeanings.filter((m) => m !== v.en).slice(idx, idx + 2);
+              reads.push({
+                instruction: "Select the matching English meaning for the Chinese phrase.",
+                prompt: `What does ${v.zh} mean?`,
+                promptPy: v.py,
+                promptEn: v.en,
+                options: [v.en, ...distractors].filter(Boolean),
+                answer: v.en,
+                answerPy: v.py,
+                answerEn: v.en,
+                explanation: v.story || ""
+              });
+            });
+          } else {
+            reads.push({
+              instruction: "Choose the matching greeting.",
+              prompt: "你好",
+              promptPy: "nǐ hǎo",
+              promptEn: "Hello",
+              options: ["Hello", "Goodbye"],
+              answer: "Hello",
+              answerPy: "nǐ hǎo",
+              answerEn: "Hello",
+              explanation: "Common Mandarin greeting."
+            });
+          }
+        }
+
+        if (writes.length === 0) {
+          if (fallbackVocabPool.length > 0) {
+            fallbackVocabPool.slice(0, 6).forEach((v) => {
+              writes.push({
+                instruction: "Type the Traditional Chinese characters for this meaning.",
+                prompt: `Meaning: ${v.en}`,
+                promptPy: v.py,
+                promptEn: v.en,
+                answer: v.zh,
+                answerPy: v.py,
+                answerEn: v.en,
+                explanation: v.story || ""
+              });
+            });
+          } else {
+            writes.push({
+              instruction: "Type 你好 in Traditional Chinese.",
+              prompt: "Meaning: Hello",
+              promptPy: "nǐ hǎo",
+              promptEn: "Hello",
+              answer: "你好",
+              answerPy: "nǐ hǎo",
+              answerEn: "Hello",
+              explanation: ""
+            });
+          }
+        }
+
+        if (speaks.length === 0) {
+          if (fallbackVocabPool.length > 0) {
+            fallbackVocabPool.slice(0, 6).forEach((v) => {
+              speaks.push({
+                instruction: "Speak the target phrase clearly in Mandarin.",
+                prompt: v.en,
+                promptPy: v.py,
+                promptEn: v.en,
+                zh: v.zh,
+                py: v.py,
+                en: v.en,
+                explanation: v.story || ""
+              });
+            });
+          } else {
+            speaks.push({
+              instruction: "Say 你好 aloud in Mandarin.",
+              prompt: "Hello",
+              promptPy: "nǐ hǎo",
+              promptEn: "Hello",
+              zh: "你好",
+              py: "nǐ hǎo",
+              en: "Hello",
+              explanation: ""
+            });
+          }
+        }
+
+        const scrollMatch = scrollRows.find(
+          (s) => sameChapter(s.chapter, chNum) || sameChapter(s.chapter, label) || sameChapter(s.chapter_id, rawId)
+        );
+
+        const scenePainting = r.scene_painting || r.scenePainting || title;
+        const proverbLine = scrollMatch && scrollMatch.proverb_zh
+          ? `${scrollMatch.proverb_zh} (${scrollMatch.proverb_py || ""}) — "${scrollMatch.literal_en || ""}"`
+          : "";
+        const funFact = r.fun_fact || r.funFact || proverbLine || scenePainting;
+
+        const customBeats = (r.story_beats || "").split("|").map((s) => s.trim()).filter(Boolean);
+        const vocabPreview = chVocab.length > 0
+          ? `${guideName} introduces ${chVocab.length} words for ${label}, starting with: ${chVocab.slice(0, 4).map((v) => `${v.zh} (${v.py} — ${v.en})`).join(", ")}.`
+          : "";
+
+        const storyBeats = customBeats.length > 0
+          ? customBeats
+          : [scenePainting, vocabPreview].filter(Boolean);
+
+        const wisdomObj = scrollMatch
+          ? {
+              title: scrollMatch.scroll_title || scrollMatch.title || title,
+              story: scrollMatch.ooguay_dragon_wisdom || scrollMatch.dragon_story || "",
+              fact: [proverbLine, scrollMatch.cultural_fact || ""].filter(Boolean).join(" · ")
+            }
+          : { title, story: "", fact: funFact };
+
+        const effectiveGrammar = chGrammar.length > 0
+          ? chGrammar
+          : [{
+              id: `${rawId}_g_review`,
+              section: "Summit Review",
+              point: "Cumulative Review",
+              zh: "學海無涯。",
+              py: "Xué hǎi wú yá.",
+              en: "The sea of learning has no horizon.",
+              tip: "<div><strong>Cumulative Review:</strong> Combine questions, possessives, and location/time phrases from Lessons 1–7.</div>"
+            }];
+
+        return {
+          id: rawId,
+          tab,
+          label,
+          kicker,
+          title,
+          bg,
+          npc,
+          guideName,
+          treatId,
+          scenePainting,
+          funFact,
+          storyBeats: storyBeats.length > 0 ? storyBeats : [title],
+          vocabIds: chVocab.map((v) => v.id),
+          grammarCards: effectiveGrammar,
+          studySets: { read: reads, write: writes, speak: speaks },
+          wisdom: wisdomObj
+        };
+      });
+    }
+
+    let TREATS = ORDERED_TREAT_IMAGES.map((img, idx) => ({
+      id: `t${idx + 1}`,
+      chapter: "General",
+      img,
+      zh: "",
+      py: "",
+      en: "",
+      treat_back_note: ""
+    }));
+    let BASE_VOCAB = [];
+    let CHAPTERS = buildChaptersFromData([], [], [], [], [], TREATS);
+    let TEMPLE_SCROLLS = [];
+    let TOPICS = ["All"];
+
+    // CSV loader: fetches optional data files and rebuilds the whole learning curriculum.
+    async function loadCurriculumFromCSV() {
+      const [tRows, vRows, gRows, eRows, cRows, sRows] = await Promise.all([
+        fetchCSVOptional(["treats.csv", "data/treats.csv"]),
+        fetchCSVOptional(["vocab.csv", "data/vocab.csv"]),
+        fetchCSVOptional(["grammar.csv", "data/grammar.csv"]),
+        fetchCSVOptional(["exercises_balanced_ch1_7.csv", "data/exercises_balanced_ch1_7.csv", "exercises.csv", "data/exercises.csv"]),
+        fetchCSVOptional(["chapters.csv", "data/chapters.csv", "chapters_2.csv"]),
+        fetchCSVOptional(["temple_scrolls.csv", "data/temple_scrolls.csv", "temple_scrolls_2.csv"])
+      ]);
+
+      if (tRows && tRows.length > 0) {
+        TREATS = tRows.map((r, idx) => ({
+          id: r.id || `t${idx + 1}`,
+          chapter: r.chapter || "",
+          img: resolveTreatImage(r, idx),
+          zh: r.treat_zh || r.zh || "",
+          py: r.treat_py || r.py || "",
+          en: r.treat_en || r.en || "",
+          treat_back_note: [r.history_and_fun_fact || r.treat_back_note || "", r.travel_buff || ""].filter(Boolean).join(" ")
+        }));
+      }
+
+      BASE_VOCAB = (vRows || []).map((r, idx) => ({
+        id: r.id || `v${idx + 1}`,
+        chapter: r.chapter || "Lesson 1",
+        topic: r.topic || "General",
+        zh: r.zh || "",
+        py: r.py || "",
+        en: r.en || "",
+        story: r.story || ""
+      }));
+
+      TOPICS = ["All", ...new Set(BASE_VOCAB.map((v) => v.topic).filter(Boolean))];
+
+      TEMPLE_SCROLLS = (sRows || []).map((r, idx) => {
+        const proverbLine = r.proverb_zh ? `${r.proverb_zh} (${r.proverb_py || ""}) — "${r.literal_en || ""}"` : "";
+        return {
+          id: r.id || `ts${idx + 1}`,
+          chapter_id: r.chapter || r.chapter_id || "",
+          chapterKicker: r.chapter || "",
+          scroll_title: r.scroll_title || r.title || `Scroll ${idx + 1}`,
+          title: r.scroll_title || r.title || `Scroll ${idx + 1}`,
+          dragon_story: r.ooguay_dragon_wisdom || r.dragon_story || "",
+          story: r.ooguay_dragon_wisdom || r.dragon_story || "",
+          cultural_fact: [proverbLine, r.cultural_fact || ""].filter(Boolean).join(" · "),
+          fact: [proverbLine, r.cultural_fact || ""].filter(Boolean).join(" · ")
+        };
+      });
+
+      CHAPTERS = buildChaptersFromData(
+        cRows || [],
+        BASE_VOCAB,
+        gRows || [],
+        eRows || [],
+        sRows || [],
+        TREATS
+      );
+    }
+
+    // Saved progress: browser storage key and all values that persist between visits.
+    const SAVE_KEY = "fcc_csv_ready_v7";
+    const SUPABASE_URL = "https://xfeloeyqatyuurldieic.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_4tUUL7Ow0XKgXLtZUbzWZQ_Ks-Wwshp";
+    const SUPABASE_CONFIGURED = !SUPABASE_URL.startsWith("YOUR_") && !SUPABASE_ANON_KEY.startsWith("YOUR_");
+    let supabaseClient = null;
+    let supabaseInitError = null;
+    if (SUPABASE_CONFIGURED) {
+      try {
+        if (!window.supabase) throw new Error("Supabase's browser library is unavailable.");
+        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      } catch (error) {
+        supabaseInitError = error;
+      }
+    }
+
+    const state = {
+      loggedIn: false,
+      personName: "Joey",
+      critterName: "Marten",
+      companionSrc: "images/joey-marten.jpeg",
+      chapterIdx: 0,
+      beatIdx: 0,
+      vocabCardIdx: 0,
+      vocabFlipped: false,
+      grammarCardIdx: 0,
+      grammarFlipped: false,
+      expandedDeck: null,
+      practiceFullscreen: false,
+      studyIndices: {},
+      studiedIds: [],
+      masteredIds: [],
+      customVocab: [],
+      teaGuestsByHost: {},
+      teaReviewIdx: 0,
+      teaReviewFlipped: false,
+      taggedNotes: [],
+      completedChapters: [],
+      collectedTreats: [],
+      collectedWisdom: [],
+      midScrollPromptedChapters: [],
+      selectedTempleScrollId: null,
+      exerciseDone: {},
+      readChoiceByChapter: {},
+      readOptionOrders: {},
+      writeAnswerStatus: {},
+      answerStreak: { result: null, count: 0 },
+      level: 1,
+      showPinyin: true,
+      showEnglish: true,
+      musicOn: true,
+      musicVolume: 0.5,
+      activeView: "chapter",
+      loreMode: "chapter",
+      homeSection: "vocab",
+      libraryChapterIdx: 0,
+      libraryMode: "drill",
+      libraryShuffleOrders: {},
+      libraryOptionOrders: {},
+      libraryAnswerByChapter: {},
+      drillScore: 0,
+      drillStep: 0,
+      pharmacyGroupMode: "topic",
+      pharmacyMasteryFilter: "all",
+      pharmacyFilter: "All",
+      homeReviewIdx: 0,
+      homeReviewFlipped: false,
+      showWriteSolution: false,
+      showSpeakPhrase: false
+    };
+
+    const DEFAULT_STATE = JSON.parse(JSON.stringify(state));
+    let legacyProgressState = null;
+    let activePlayerKey = null;
+    let activeCloudReady = false;
+    let invitedGuestVocab = [];
+    let guestVocabRequestId = 0;
+    const remoteSaveTimers = new Map();
+    const remoteSaveQueues = new Map();
+
+    // This display preference resets when the page is reloaded and is not saved with study progress.
+    let practiceOpen = false;
+
+    // General utilities: element lookup, page scrolling, saving/loading, and text-to-speech.
+    const $ = (id) => document.getElementById(id);
+
+    function cloneJson(value) {
+      return JSON.parse(JSON.stringify(value));
+    }
+
+    function escapeHtml(value) {
+      return String(value == null ? "" : value).replace(/[&<>"']/g, (character) => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        "\"": "&quot;",
+        "'": "&#39;"
+      })[character]);
+    }
+
+    function setSyncStatus(message, isError = false) {
+      ["loginSyncStatus", "appSyncStatus"].forEach((id) => {
+        const element = $(id);
+        if (!element) return;
+        element.textContent = message;
+        element.classList.toggle("sync-error", isError);
+      });
+    }
+
+    function getPlayerKey(person) {
+      return String(person || "").trim().toLowerCase().replace(/[^a-z0-9_-]/g, "_");
+    }
+
+    function getPlayerCacheKey(playerKey) {
+      return `${SAVE_KEY}:player:${playerKey}`;
+    }
+
+    function normalizePlayerState(candidate) {
+      const saved = typeof candidate === "string" ? JSON.parse(candidate) : candidate;
+      if (!saved || typeof saved !== "object" || Array.isArray(saved)) {
+        throw new Error("Saved progress is not a valid state object.");
+      }
+
+      const normalized = cloneJson(DEFAULT_STATE);
+      Object.keys(DEFAULT_STATE).forEach((key) => {
+        if (!Object.prototype.hasOwnProperty.call(saved, key)) return;
+        const defaultValue = DEFAULT_STATE[key];
+        const value = saved[key];
+        if (Array.isArray(defaultValue)) {
+          if (Array.isArray(value)) normalized[key] = value;
+        } else if (defaultValue === null) {
+          if (value === null || typeof value === "string") normalized[key] = value;
+        } else if (defaultValue && typeof defaultValue === "object") {
+          if (value && typeof value === "object" && !Array.isArray(value)) normalized[key] = value;
+        } else if (typeof value === typeof defaultValue) {
+          normalized[key] = value;
+        }
+      });
+
+      normalized.customVocab = normalized.customVocab
+        .filter((item) => item && typeof item === "object" && !Array.isArray(item) && typeof item.id === "string")
+        .map((item) => {
+          const entry = {
+            id: item.id,
+            source: typeof item.source === "string" ? item.source : "home",
+            chapter: typeof item.chapter === "string" ? item.chapter : "",
+            topic: typeof item.topic === "string" ? item.topic : "",
+            zh: typeof item.zh === "string" ? item.zh : "",
+            py: typeof item.py === "string" ? item.py : "",
+            en: typeof item.en === "string" ? item.en : "",
+            story: typeof item.story === "string" ? item.story : ""
+          };
+          if (typeof item.ownerName === "string") entry.ownerName = item.ownerName;
+          return entry;
+        });
+      normalized.taggedNotes = normalized.taggedNotes
+        .filter((note) => note && typeof note === "object" && !Array.isArray(note))
+        .map((note) => ({
+          text: typeof note.text === "string" ? note.text : "",
+          tag: typeof note.tag === "string" ? note.tag : ""
+        }));
+      ["studiedIds", "masteredIds", "completedChapters", "collectedTreats", "midScrollPromptedChapters"]
+        .forEach((key) => {
+          normalized[key] = normalized[key].filter((value) => typeof value === "string");
+        });
+
+      const guestsByHost = {};
+      Object.entries(normalized.teaGuestsByHost).forEach(([host, guests]) => {
+        if (Array.isArray(guests)) guestsByHost[host] = guests.filter((name) => typeof name === "string");
+      });
+      normalized.teaGuestsByHost = guestsByHost;
+
+      const streak = normalized.answerStreak;
+      if (!streak || !["correct", "incorrect", null].includes(streak.result) ||
+          !Number.isInteger(streak.count) || streak.count < 0) {
+        normalized.answerStreak = { result: null, count: 0 };
+      }
+      return normalized;
+    }
+
+    function readCachedPlayerState(playerKey) {
+      try {
+        const raw = localStorage.getItem(getPlayerCacheKey(playerKey));
+        return raw ? normalizePlayerState(raw) : null;
+      } catch (error) {
+        console.error("[FCC] Could not read this device's cached player progress:", error);
+        setSyncStatus("A saved copy on this device could not be read. Check the browser console for details.", true);
+        return null;
+      }
+    }
+
+    function getLegacyStateForProfile(person) {
+      if (!legacyProgressState) return null;
+      const allCustom = legacyProgressState.customVocab;
+      const customVocab = allCustom.filter((item) => {
+        const owner = getCustomVocabOwnerName(item) || legacyProgressState.personName;
+        return owner === person;
+      });
+      const allCustomIds = new Set(allCustom.map((item) => item.id));
+      const ownCustomIds = new Set(customVocab.map((item) => item.id));
+      const migrated = cloneJson(legacyProgressState);
+      migrated.customVocab = customVocab;
+      migrated.studiedIds = migrated.studiedIds.filter((id) => !allCustomIds.has(id) || ownCustomIds.has(id));
+      migrated.masteredIds = migrated.masteredIds.filter((id) => !allCustomIds.has(id) || ownCustomIds.has(id));
+      migrated.teaGuestsByHost = {
+        [person]: Array.isArray(legacyProgressState.teaGuestsByHost[person])
+          ? legacyProgressState.teaGuestsByHost[person]
+          : []
+      };
+      return normalizePlayerState(migrated);
+    }
+
+    function scrollToTop() {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function save() {
+      if (!activePlayerKey || !state.loggedIn) return;
+      const snapshot = cloneJson(state);
+      try {
+        localStorage.setItem(getPlayerCacheKey(activePlayerKey), JSON.stringify(snapshot));
+      } catch (error) {
+        console.error("[FCC] Could not save progress to this device:", error);
+        setSyncStatus("Could not save progress on this device. Check browser storage availability.", true);
+      }
+
+      if (supabaseClient && activeCloudReady) scheduleRemoteSave(activePlayerKey, snapshot);
+    }
+
+    function load() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (!raw) return;
+        legacyProgressState = normalizePlayerState(raw);
+      } catch (error) {
+        console.error("[FCC] Could not read the previous local save:", error);
+        setSyncStatus("The previous local save could not be migrated. Check the browser console for details.", true);
+      }
+    }
+
+    async function fetchRemotePlayerState(playerKey) {
+      const pendingSave = remoteSaveQueues.get(playerKey);
+      if (pendingSave) await pendingSave.catch(() => {});
+      const { data, error } = await supabaseClient
+        .from("player_progress")
+        .select("state_json")
+        .eq("player_key", playerKey)
+        .maybeSingle();
+      if (error) throw error;
+      return data ? normalizePlayerState(data.state_json) : null;
+    }
+
+    async function writeRemotePlayerState(playerKey, snapshot) {
+      const previous = remoteSaveQueues.get(playerKey) || Promise.resolve();
+      const current = previous.catch(() => {}).then(async () => {
+        const { error } = await supabaseClient.from("player_progress").upsert({
+          player_key: playerKey,
+          person_name: snapshot.personName,
+          state_json: snapshot,
+          updated_at: new Date().toISOString()
+        }, { onConflict: "player_key" });
+        if (error) throw error;
+        if (activePlayerKey === playerKey) {
+          setSyncStatus(`Cloud progress synced for ${snapshot.personName}.`);
+        }
+      });
+      remoteSaveQueues.set(playerKey, current);
+      try {
+        await current;
+      } catch (error) {
+        console.error(`[FCC] Could not sync ${playerKey}'s progress to Supabase:`, error);
+        if (activePlayerKey === playerKey || !activePlayerKey) {
+          setSyncStatus(`Cloud sync failed for ${snapshot.personName}: ${error.message}`, true);
+        }
+      }
+    }
+
+    function scheduleRemoteSave(playerKey, snapshot) {
+      const existingTimer = remoteSaveTimers.get(playerKey);
+      if (existingTimer) clearTimeout(existingTimer);
+      remoteSaveTimers.set(playerKey, setTimeout(() => {
+        remoteSaveTimers.delete(playerKey);
+        void writeRemotePlayerState(playerKey, snapshot);
+      }, 700));
+    }
+
+    function flushRemoteSave(playerKey) {
+      if (!supabaseClient || !activeCloudReady || !playerKey) return Promise.resolve();
+      const timer = remoteSaveTimers.get(playerKey);
+      if (timer) {
+        clearTimeout(timer);
+        remoteSaveTimers.delete(playerKey);
+      }
+      const snapshot = readCachedPlayerState(playerKey);
+      return snapshot ? writeRemotePlayerState(playerKey, snapshot) : Promise.resolve();
+    }
+
+    function applyPlayerState(savedState, person, critter, companionSrc) {
+      Object.keys(state).forEach((key) => delete state[key]);
+      Object.assign(state, cloneJson(DEFAULT_STATE), savedState || {});
+      state.personName = person;
+      state.critterName = critter;
+      state.companionSrc = companionSrc;
+      state.loggedIn = true;
+      state.activeView = "chapter";
+      state.expandedDeck = null;
+      state.practiceFullscreen = false;
+      state.showWriteSolution = false;
+      state.showSpeakPhrase = false;
+    }
+
+    async function loadInvitedGuestVocab() {
+      const requestId = ++guestVocabRequestId;
+      const hostKey = activePlayerKey;
+      const guestNames = getTeaGuestsForCurrentUser();
+      const results = await Promise.all(guestNames.map(async (person) => {
+        const playerKey = getPlayerKey(person);
+        let savedState = null;
+        let loadError = null;
+        if (supabaseClient) {
+          try {
+            savedState = await fetchRemotePlayerState(playerKey);
+          } catch (error) {
+            loadError = error;
+            console.error(`[FCC] Could not load ${person}'s vocabulary for the tea table:`, error);
+          }
+        }
+        if (!savedState) savedState = readCachedPlayerState(playerKey) || getLegacyStateForProfile(person);
+        const words = savedState
+          ? savedState.customVocab.filter((item) => getCustomVocabOwnerName(item) === person)
+          : [];
+        return { words, loadError, person };
+      }));
+
+      if (requestId !== guestVocabRequestId || hostKey !== activePlayerKey) return;
+      invitedGuestVocab = results.flatMap((result) => result.words);
+      const failedGuests = results.filter((result) => result.loadError && result.words.length === 0);
+      if (failedGuests.length > 0) {
+        setSyncStatus(`Could not load vocabulary for ${failedGuests.map((guest) => guest.person).join(", ")}. Their cloud progress may not be available.`, true);
+      } else if (results.some((result) => result.loadError)) {
+        setSyncStatus("Using cached guest vocabulary because a cloud profile could not be reached.", true);
+      }
+    }
+
+    async function enterLearningHub(person, critter, companionSrc) {
+      const profileButtons = Array.from(document.querySelectorAll(".companion-option"));
+      profileButtons.forEach((button) => { button.disabled = true; });
+      setSyncStatus(`Loading progress for ${person}…`);
+      const playerKey = getPlayerKey(person);
+      const localState = readCachedPlayerState(playerKey);
+      const legacyState = getLegacyStateForProfile(person);
+      let savedState = null;
+      let cloudReadSucceeded = false;
+
+      try {
+        if (supabaseClient) {
+          savedState = await fetchRemotePlayerState(playerKey);
+          cloudReadSucceeded = true;
+          if (savedState) {
+            setSyncStatus(`Loaded cloud progress for ${person}.`);
+          } else {
+            savedState = localState || legacyState || cloneJson(DEFAULT_STATE);
+            setSyncStatus(`No cloud save exists for ${person} yet. Creating one from this device's save.`);
+          }
+        } else {
+          savedState = localState || legacyState || cloneJson(DEFAULT_STATE);
+          if (!SUPABASE_CONFIGURED) {
+            setSyncStatus("Cloud sync is not configured yet; progress is saved only on this device.");
+          } else if (supabaseInitError) {
+            console.error("[FCC] Supabase client could not be initialized:", supabaseInitError);
+            setSyncStatus("Supabase could not start. Progress is saved only on this device.", true);
+          } else {
+            setSyncStatus("Supabase's browser library did not load. Progress is saved only on this device.", true);
+          }
+        }
+      } catch (error) {
+        console.error(`[FCC] Could not load ${person}'s cloud progress:`, error);
+        if (localState || legacyState) {
+          savedState = localState || legacyState;
+          setSyncStatus(`Cloud load failed for ${person}; using this device's cached save. Changes will stay local until cloud sync works.`, true);
+        } else {
+          setSyncStatus(`Could not load ${person}'s cloud progress: ${error.message}`, true);
+          profileButtons.forEach((button) => { button.disabled = false; });
+          return;
+        }
+      }
+
+      activePlayerKey = playerKey;
+      activeCloudReady = cloudReadSucceeded;
+      invitedGuestVocab = [];
+      guestVocabRequestId += 1;
+      applyPlayerState(savedState, person, critter, companionSrc || "images/joey-marten.jpeg");
+      syncAuthAndViews();
+      save();
+      renderAll();
+      await loadInvitedGuestVocab();
+      renderAll();
+      profileButtons.forEach((button) => { button.disabled = false; });
+      scrollToTop();
+    }
+
+    function allVocab() {
+      return [...BASE_VOCAB, ...getAvailableCustomVocab()];
+    }
+
+    function getAvailableCustomVocab() {
+      return [...state.customVocab, ...invitedGuestVocab].filter(isCustomVocabAvailable);
+    }
+
+    function getCustomVocabOwnerName(vocab) {
+      if (typeof vocab.ownerName === "string" && vocab.ownerName.trim()) return vocab.ownerName.trim();
+      const chapterMatch = String(vocab.chapter || "").match(/^(.+)'s Courtyard House$/);
+      if (chapterMatch) return chapterMatch[1].trim();
+      const storyMatch = String(vocab.story || "").match(/^Added by (.+?) in /);
+      return storyMatch ? storyMatch[1].trim() : "";
+    }
+
+    function getCustomVocabChapterLabel(vocab) {
+      const ownerName = getCustomVocabOwnerName(vocab);
+      return ownerName ? `${ownerName}'s Courtyard House` : (vocab.chapter || "");
+    }
+
+    function getTeaGuestsForCurrentUser() {
+      if (!state.teaGuestsByHost || typeof state.teaGuestsByHost !== "object" || Array.isArray(state.teaGuestsByHost)) {
+        state.teaGuestsByHost = {};
+      }
+      const guests = state.teaGuestsByHost[state.personName];
+      if (!Array.isArray(guests)) {
+        state.teaGuestsByHost[state.personName] = [];
+        return state.teaGuestsByHost[state.personName];
+      }
+      return guests.filter((name) => typeof name === "string" && name && name !== state.personName);
+    }
+
+    function isCustomVocabAvailable(vocab) {
+      const ownerName = getCustomVocabOwnerName(vocab);
+      return !ownerName || ownerName === state.personName || getTeaGuestsForCurrentUser().includes(ownerName);
+    }
+
+    function setButtonActive(button, active) {
+      button.classList.toggle("is-active", active);
+      button.setAttribute("aria-pressed", String(active));
+    }
+
+    let activeSpeechButton = null;
+    let activeSpeechUtterance = null;
+
+    function speakMandarin(text, button = null) {
+      if (!("speechSynthesis" in window)) return;
+      if (activeSpeechButton) setButtonActive(activeSpeechButton, false);
+      activeSpeechButton = null;
+      activeSpeechUtterance = null;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = "zh-TW";
+      const voices = window.speechSynthesis.getVoices();
+      const zhVoice = voices.find((v) => v.lang && v.lang.toLowerCase().startsWith("zh"));
+      if (zhVoice) utter.voice = zhVoice;
+      utter.rate = 0.9;
+      activeSpeechUtterance = utter;
+      utter.onstart = () => {
+        if (activeSpeechUtterance !== utter || !button) return;
+        activeSpeechButton = button;
+        setButtonActive(button, true);
+      };
+      const clearActiveState = () => {
+        if (activeSpeechUtterance !== utter) return;
+        if (activeSpeechButton) setButtonActive(activeSpeechButton, false);
+        activeSpeechButton = null;
+        activeSpeechUtterance = null;
+      };
+      utter.onend = clearActiveState;
+      utter.onerror = clearActiveState;
+      window.speechSynthesis.speak(utter);
+    }
+
+    function syncToggleButtons() {
+      const pyBtn = $("togglePinyinBtn");
+      const enBtn = $("toggleEnglishBtn");
+      if (pyBtn) {
+        pyBtn.textContent = `Pinyin: ${state.showPinyin ? "On" : "Off"}`;
+        pyBtn.classList.toggle("toggle-active", Boolean(state.showPinyin));
+      }
+      if (enBtn) {
+        enBtn.textContent = `English: ${state.showEnglish ? "On" : "Off"}`;
+        enBtn.classList.toggle("toggle-active", Boolean(state.showEnglish));
+      }
+    }
+
+    function syncMusic() {
+      const btn = $("toggleMusicBtn");
+      const audio = $("bgmAudio");
+      const slider = $("musicVolumeSlider");
+      const volLabel = $("musicVolumeLabel");
+      const pct = Math.round((state.musicVolume ?? 0.5) * 100);
+
+      if (slider) slider.value = String(pct);
+      if (volLabel) volLabel.textContent = `${pct}%`;
+      if (!btn || !audio) return;
+
+      btn.textContent = state.musicOn ? "🎵 Music: On" : "🎵 Music: Off";
+      btn.classList.toggle("music-on", state.musicOn);
+      audio.volume = state.musicVolume ?? 0.5;
+
+      if (state.musicOn) {
+        audio.play().catch(() => {});
+      } else {
+        audio.pause();
+      }
+    }
+
+    function playSuccessSound() {
+      const sfx = $("sfxSuccessAudio");
+      if (!sfx) return;
+      sfx.currentTime = 0;
+      sfx.volume = Math.min(1, Math.max(0.25, (state.musicVolume ?? 0.5) + 0.25));
+      sfx.play().catch(() => {});
+    }
+
+    function playDisgustSound() {
+      const sfx = $("sfxDisgustAudio");
+      if (!sfx) return;
+      sfx.currentTime = 0;
+      sfx.volume = Math.min(1, Math.max(0.25, (state.musicVolume ?? 0.5) + 0.25));
+      sfx.play().catch(() => {});
+    }
+
+    function getChapter() {
+      if (!CHAPTERS || CHAPTERS.length === 0) {
+        CHAPTERS = buildChaptersFromData([], [], [], [], [], TREATS);
+      }
+      if (state.chapterIdx < 0 || state.chapterIdx >= CHAPTERS.length) {
+        state.chapterIdx = 0;
+      }
+      return CHAPTERS[state.chapterIdx];
+    }
+
+    function getTreat(id) {
+      return TREATS.find((t) => t.id === id) || TREATS[0];
+    }
+
+    function getVocab(id) {
+      return allVocab().find((v) => v.id === id);
+    }
+
+    function getStudyIdx(chapterId) {
+      return state.studyIndices[chapterId] || { read: 0, write: 0, speak: 0 };
+    }
+
+    function getExStatus(chapterId) {
+      return state.exerciseDone[chapterId] || { read: false, write: false, speak: false };
+    }
+
+    function renderAnswerStreak() {
+      const indicator = $("answerStreak");
+      const streak = state.answerStreak;
+      indicator.classList.remove("correct", "incorrect");
+      if (!streak || !Number.isInteger(streak.count) || streak.count < 1) {
+        indicator.textContent = "No graded answers yet";
+        return;
+      }
+
+      const result = streak.result === "correct" ? "correct" : "incorrect";
+      indicator.textContent = `${streak.count} ${result} in a row`;
+      indicator.classList.add(result);
+    }
+
+    function recordAnswerResult(isCorrect) {
+      const result = isCorrect ? "correct" : "incorrect";
+      const current = state.answerStreak;
+      const count = current && current.result === result && Number.isInteger(current.count) && current.count > 0
+        ? current.count + 1
+        : 1;
+      state.answerStreak = { result, count };
+      renderAnswerStreak();
+      if (!isCorrect && count % 5 === 0) showPorkFlossPenalty(count);
+    }
+
+    function showPorkFlossPenalty(count) {
+      $("porkFlossStreak").textContent = `${count} wrong answers in a row!`;
+      $("porkFlossModal").classList.add("open");
+      playDisgustSound();
+      $("closePorkFlossBtn").focus();
+    }
+
+    function setAnswerFeedback(element, result, text) {
+      element.classList.remove("correct", "incorrect");
+      if (result === "correct" || result === "incorrect") element.classList.add(result);
+      element.textContent = text;
+    }
+
+    function getChapterReadiness(ch) {
+      const totalSteps = ch.vocabIds.length + ch.grammarCards.length + 3;
+      const studiedCards = [...ch.vocabIds, ...ch.grammarCards.map((g) => g.id)]
+        .filter((id) => state.studiedIds.includes(id)).length;
+      const ex = getExStatus(ch.id);
+      const exCount = (ex.read ? 1 : 0) + (ex.write ? 1 : 0) + (ex.speak ? 1 : 0);
+      const doneSteps = studiedCards + exCount;
+      const pct = Math.round((doneSteps / totalSteps) * 100);
+      const allCardsStudied = [...ch.vocabIds, ...ch.grammarCards.map((g) => g.id)]
+        .every((id) => state.studiedIds.includes(id));
+      const allExDone = ex.read && ex.write && ex.speak;
+
+      return {
+        totalSteps,
+        doneSteps,
+        pct,
+        reachedHalf: doneSteps >= Math.ceil(totalSteps / 2),
+        allCardsStudied,
+        allExDone,
+        readyForTreat: allCardsStudied && allExDone
+      };
+    }
+
+    function checkMidChapterDragonScroll(ch) {
+      const readiness = getChapterReadiness(ch);
+      if (!readiness.reachedHalf) return;
+
+      const alreadyEarned = state.collectedWisdom.some((w) => w.id === ch.id);
+      const alreadyPrompted = state.midScrollPromptedChapters.includes(ch.id);
+
+      if (!alreadyEarned) {
+        state.collectedWisdom.unshift({
+          id: ch.id,
+          chapterKicker: ch.kicker,
+          title: ch.wisdom.title,
+          story: ch.wisdom.story,
+          fact: ch.wisdom.fact
+        });
+        state.selectedTempleScrollId = ch.id;
+        playSuccessSound();
+      }
+
+      if (!alreadyPrompted) {
+        state.midScrollPromptedChapters.push(ch.id);
+        save();
+        $("dragonModalHeading").textContent = "🐉 Dragon of Wisdom · Mid-Chapter Scroll";
+        $("dragonChapterTag").textContent = `${ch.kicker} · Halfway Milestone Reached (${readiness.doneSteps}/${readiness.totalSteps})`;
+        $("dragonTitle").textContent = ch.wisdom.title;
+        $("dragonMessage").textContent = `${ch.wisdom.story} ${ch.wisdom.fact}`;
+        $("dragonTreatRewardBox").classList.add("hidden");
+        $("closeDragonBtn").textContent = "Store Scroll & Keep Studying";
+        $("closeDragonBtn").dataset.mode = "mid_scroll";
+        $("dragonModal").classList.add("open");
+      }
+    }
+
+    function makeCharCard(src, label, large = false) {
+      const wrap = document.createElement("div");
+      wrap.className = `char-card ${large ? "large" : ""}`;
+      const img = document.createElement("img");
+      img.className = "char-thumb";
+      img.src = src;
+      img.alt = label;
+      const span = document.createElement("span");
+      span.className = "char-label";
+      span.textContent = label;
+      wrap.appendChild(img);
+      wrap.appendChild(span);
+      return wrap;
+    }
+
+    // View switching: show or hide the login and destination screens.
+    function syncAuthAndViews() {
+      $("loginScreen").classList.toggle("hidden", Boolean(state.loggedIn));
+      $("appShell").classList.toggle("hidden", !state.loggedIn);
+      if (!state.loggedIn) return;
+
+      const houseTitle = `${state.personName}'s Courtyard House`;
+      $("statusLine").textContent = `Level ${state.level} · ${state.personName} · ${state.critterName}`;
+      $("homeNavBtn").textContent = houseTitle;
+      $("chapterView").classList.toggle("hidden", state.activeView !== "chapter");
+      $("loreView").classList.toggle("hidden", state.activeView !== "lore");
+      $("pharmacyView").classList.toggle("hidden", state.activeView !== "pharmacy");
+      $("homeView").classList.toggle("hidden", state.activeView !== "home");
+      $("templeView").classList.toggle("hidden", state.activeView !== "temple");
+
+      document.querySelectorAll("#mainNav .nav-pill").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.view === state.activeView);
+      });
+    }
+
+    // Chapter renderers: update tabs, story stage, flashcards, and practice prompts.
+    function renderChapterTabs() {
+      const nav = $("chapterTabs");
+      nav.innerHTML = "";
+      CHAPTERS.forEach((ch, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        const done = state.completedChapters.includes(ch.id);
+        btn.className = `nav-pill ${idx === state.chapterIdx && state.activeView === "chapter" ? "active" : ""}`;
+        btn.textContent = `${ch.tab}${done ? " ✓" : ""}`;
+        btn.addEventListener("click", () => {
+          state.chapterIdx = idx;
+          state.beatIdx = 0;
+          state.vocabCardIdx = 0;
+          state.vocabFlipped = false;
+          state.grammarCardIdx = 0;
+          state.grammarFlipped = false;
+          state.expandedDeck = null;
+          state.showWriteSolution = false;
+          state.showSpeakPhrase = false;
+          state.activeView = "chapter";
+          save();
+          renderAll();
+          scrollToTop();
+        });
+        nav.appendChild(btn);
+      });
+    }
+
+    function renderProgress(ch) {
+      const r = getChapterReadiness(ch);
+      $("chapterProgressText").textContent = `${ch.tab} Readiness: ${r.doneSteps}/${r.totalSteps} (${r.pct}%)`;
+      const storyPct = Math.round((state.completedChapters.length / CHAPTERS.length) * 100);
+      $("overallProgressText").textContent = `Story Progress: ${state.completedChapters.length}/${CHAPTERS.length} Chapters`;
+      $("progressBarFill").style.width = `${storyPct}%`;
+      $("treatsBadge").textContent = `${state.collectedTreats.length}/${TREATS.length}`;
+    }
+
+    function renderStage(ch) {
+      $("worldBg").src = ch.bg;
+      $("worldBg").alt = ch.title;
+
+      const cast = $("stageCast");
+      cast.innerHTML = "";
+      cast.appendChild(makeCharCard(state.companionSrc, `${state.personName} & ${state.critterName}`));
+
+      if (ch.npc) {
+        cast.appendChild(makeCharCard(ch.npc.src, ch.npc.label));
+      }
+
+      const beats = ch.storyBeats && ch.storyBeats.length > 0 ? ch.storyBeats : [ch.scenePainting];
+      const idx = ((state.beatIdx % beats.length) + beats.length) % beats.length;
+      state.beatIdx = idx;
+
+      $("stageKicker").textContent = ch.kicker;
+      $("stageTitle").textContent = ch.title;
+      $("stageLine").textContent = beats[idx];
+      $("stageBeatCounter").textContent = `Beat ${idx + 1}/${beats.length}`;
+    }
+
+    function renderDeckExpansion() {
+      const grid = $("decksGrid");
+      const vocabPanel = $("vocabPanel");
+      const grammarPanel = $("grammarPanel");
+
+      grid.classList.toggle("single-expanded", state.expandedDeck !== null);
+      vocabPanel.classList.toggle("expanded-fullscreen", state.expandedDeck === "vocab");
+      grammarPanel.classList.toggle("expanded-fullscreen", state.expandedDeck === "grammar");
+      vocabPanel.classList.toggle("hidden", state.expandedDeck === "grammar");
+      grammarPanel.classList.toggle("hidden", state.expandedDeck === "vocab");
+
+      $("expandVocabBtn").textContent = state.expandedDeck === "vocab" ? "Exit Full Screen" : "Expand Screen";
+      $("expandGrammarBtn").textContent = state.expandedDeck === "grammar" ? "Exit Full Screen" : "Expand Screen";
+    }
+
+    function renderPracticeExpansion() {
+      const panel = $("practicePanel");
+      const practiceBtn = $("togglePracticeBtn");
+      const expandBtn = $("expandPracticeBtn");
+      const content = $("practiceContent");
+      if (!panel || !practiceBtn || !expandBtn || !content) return;
+
+      if (!practiceOpen) state.practiceFullscreen = false;
+      content.classList.toggle("hidden", !practiceOpen);
+      practiceBtn.textContent = practiceOpen ? "Hide Practice" : "Practice";
+      practiceBtn.setAttribute("aria-expanded", String(practiceOpen));
+      panel.classList.toggle("expanded-fullscreen", Boolean(state.practiceFullscreen));
+      expandBtn.textContent = state.practiceFullscreen ? "Exit Full Screen" : "Expand Screen";
+    }
+
+    function renderVocabFlashcard(ch) {
+      const total = ch.vocabIds.length;
+      if (total === 0) {
+        $("vocabCardStage").innerHTML = `
+          <div class="flashcard-tag">Highland Summit Review</div>
+          <div class="flashcard-zh" style="font-size: 1.55rem;">All Lessons 1–7 Vocabulary Unlocked</div>
+          <div class="flashcard-en">Visit the Pharmacy Archive or Courtyard House Review Deck to review any word across all topics.</div>
+        `;
+        $("vocabCardCounter").textContent = "Review Chapter";
+        $("vocabStudiedCounter").textContent = `Total Studied: ${state.studiedIds.length}`;
+        return;
+      }
+
+      const idx = ((state.vocabCardIdx % total) + total) % total;
+      state.vocabCardIdx = idx;
+
+      const card = getVocab(ch.vocabIds[idx]) || BASE_VOCAB[0];
+      const isStudied = state.studiedIds.includes(card.id);
+      const studiedCount = ch.vocabIds.filter((id) => state.studiedIds.includes(id)).length;
+
+      $("vocabCardStage").innerHTML = `
+        <div class="flashcard-tag">${card.topic}</div>
+        <div class="flashcard-zh">${card.zh}</div>
+        <div class="flashcard-py ${state.showPinyin ? "" : "hidden"}">${card.py}</div>
+        <div class="flashcard-en ${state.showEnglish ? "" : "hidden"}">${card.en}</div>
+        <div class="flashcard-back-note ${state.vocabFlipped ? "" : "hidden"}">
+          <div><strong>Character Note:</strong> ${card.story}</div>
+        </div>
+      `;
+
+      const btn = $("vocabStudyBtn");
+      btn.textContent = isStudied ? "Studied ✓" : "Mark Studied";
+      btn.classList.toggle("studied", isStudied);
+
+      $("vocabCardCounter").textContent = `Vocab Card ${idx + 1} of ${total}`;
+      $("vocabStudiedCounter").textContent = `Studied: ${studiedCount}/${total}`;
+      $("pharmacySummaryText").textContent = `${state.studiedIds.length} studied items stored · Click to browse by topic or chapter.`;
+    }
+
+    function renderGrammarFlashcard(ch) {
+      $("grammarDeckTitle").textContent = `${ch.guideName} · Grammar Flashcards`;
+      const total = ch.grammarCards.length || 1;
+      const idx = ((state.grammarCardIdx % total) + total) % total;
+      state.grammarCardIdx = idx;
+
+      const card = ch.grammarCards[idx];
+      const isStudied = state.studiedIds.includes(card.id);
+      const studiedCount = ch.grammarCards.filter((g) => state.studiedIds.includes(g.id)).length;
+
+      const patternLabel = [card.section, card.point].filter(Boolean).join(" — ") || "Grammar Pattern";
+
+      $("grammarCardStage").innerHTML = `
+        <div class="flashcard-tag">${patternLabel}</div>
+        ${card.lessonTitle ? `<div style="font-size: 0.78rem; color: var(--ink-secondary); font-weight: 600;">Lesson ${card.lesson ? `${card.lesson} · ` : ""}${card.lessonTitle}</div>` : ""}
+        <div class="flashcard-zh" style="font-size: 1.65rem;">${card.zh}</div>
+        <div class="flashcard-py ${state.showPinyin ? "" : "hidden"}">${card.py}</div>
+        <div class="flashcard-en ${state.showEnglish ? "" : "hidden"}">${card.en}</div>
+        <div class="flashcard-back-note ${state.grammarFlipped ? "" : "hidden"}">
+          ${card.tip}
+        </div>
+      `;
+
+      const btn = $("grammarStudyBtn");
+      btn.textContent = isStudied ? "Studied ✓" : "Mark Studied";
+      btn.classList.toggle("studied", isStudied);
+
+      $("grammarCardCounter").textContent = `Grammar Card ${idx + 1} of ${total}`;
+      $("grammarStudiedCounter").textContent = `Studied: ${studiedCount}/${total}`;
+    }
+
+    function advanceStudyStep(kind, auto = false) {
+      const ch = getChapter();
+      const cur = getStudyIdx(ch.id);
+      const len = ch.studySets[kind].length || 1;
+      const nextIdx = (cur[kind] + 1) % len;
+      if (kind === "read" && state.readOptionOrders && typeof state.readOptionOrders === "object") {
+        delete state.readOptionOrders[`${ch.id}_r${cur.read % len}`];
+      }
+      state.studyIndices[ch.id] = { ...cur, [kind]: nextIdx };
+      if (kind === "write") {
+        state.showWriteSolution = false;
+        if (!auto) $("writeAnswerInput").value = "";
+      }
+      if (kind === "speak") {
+        state.showSpeakPhrase = false;
+      }
+      save();
+      renderChapterExercises(ch);
+    }
+
+    function renderChapterExercises(ch) {
+      const ex = getExStatus(ch.id);
+      const idxMap = getStudyIdx(ch.id);
+      const doneCount = (ex.read ? 1 : 0) + (ex.write ? 1 : 0) + (ex.speak ? 1 : 0);
+      $("exerciseProgressLabel").textContent = `${doneCount}/3 Completed`;
+
+      const readList = ch.studySets.read;
+      const rIdx = idxMap.read % readList.length;
+      const rItem = readList[rIdx];
+      const rTag = rItem.metaTag ? ` · ${rItem.metaTag}` : "";
+      $("readStepLabel").textContent = `1. Reading Check (${rIdx + 1}/${readList.length})${rTag}`;
+      $("readInstruction").textContent = `Instruction: ${rItem.instruction || "Read the prompt and choose the best match."}`;
+      $("readPrompt").textContent = rItem.prompt;
+
+      const rPyAid = rItem.promptPy || (rItem.answerPy ? `Answer pinyin aid: ${rItem.answerPy}` : "");
+      $("readPromptPy").textContent = rPyAid ? `Pinyin: ${rPyAid}` : "";
+      $("readPromptPy").classList.toggle("hidden", !state.showPinyin || !rPyAid);
+
+      $("readPromptEn").textContent = rItem.promptEn ? `English hint: ${rItem.promptEn}` : "";
+      $("readPromptEn").classList.toggle("hidden", !state.showEnglish || !rItem.promptEn);
+
+      const chosenKey = `${ch.id}_r${rIdx}`;
+      const chosen = state.readChoiceByChapter[chosenKey] || null;
+      const readOpts = $("readOptions");
+      readOpts.innerHTML = "";
+      if (!state.readOptionOrders || typeof state.readOptionOrders !== "object" || Array.isArray(state.readOptionOrders)) {
+        state.readOptionOrders = {};
+      }
+      const readOptionOrder = getShuffledOptions(rItem.options, state.readOptionOrders, chosenKey);
+      readOptionOrder.forEach((opt) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        let cls = "choice-btn";
+        if (chosen && opt === rItem.answer) cls += " correct";
+        if (chosen === opt && opt !== rItem.answer) cls += " wrong";
+        b.className = cls;
+        b.textContent = opt;
+        b.addEventListener("click", () => {
+          const isCorrect = opt === rItem.answer;
+          state.readChoiceByChapter[chosenKey] = opt;
+          recordAnswerResult(isCorrect);
+          if (isCorrect) {
+            state.exerciseDone[ch.id] = { ...getExStatus(ch.id), read: true };
+            save();
+            renderProgress(ch);
+            renderSlimTreatAndGate(ch);
+            checkMidChapterDragonScroll(ch);
+            renderChapterExercises(ch);
+          } else {
+            save();
+            renderChapterExercises(ch);
+          }
+        });
+        readOpts.appendChild(b);
+      });
+
+      if (!chosen) {
+        setAnswerFeedback(
+          $("readFeedback"),
+          null,
+          ex.read ? "✓ Reading practice completed for this chapter." : ""
+        );
+      } else if (chosen === rItem.answer) {
+        setAnswerFeedback($("readFeedback"), "correct", `✓ Correct! (${rItem.answer})`);
+      } else {
+        setAnswerFeedback(
+          $("readFeedback"),
+          "incorrect",
+          "Not quite—try again. The correct answer is highlighted."
+        );
+      }
+
+      const readExpBox = $("readExplanationBox");
+      if (chosen === rItem.answer && (rItem.explanation || rItem.answerPy || rItem.answerEn)) {
+        readExpBox.classList.remove("hidden");
+        readExpBox.innerHTML = `
+          <div><strong>Answer:</strong> ${rItem.answer}
+            ${state.showPinyin && rItem.answerPy ? `<span style="color:var(--accent-forest);margin-left:0.35rem;">(${rItem.answerPy})</span>` : ""}
+            ${state.showEnglish && rItem.answerEn ? `<span style="color:var(--ink-secondary);margin-left:0.35rem;">— ${rItem.answerEn}</span>` : ""}
+          </div>
+          ${rItem.explanation ? `<div style="margin-top:0.25rem;color:var(--ink-secondary);">${rItem.explanation}</div>` : ""}
+        `;
+      } else {
+        readExpBox.classList.add("hidden");
+        readExpBox.innerHTML = "";
+      }
+
+      const writeList = ch.studySets.write;
+      const wIdx = idxMap.write % writeList.length;
+      const wItem = writeList[wIdx];
+      const writeKey = `${ch.id}_w${wIdx}`;
+      const writeStatus = state.writeAnswerStatus && state.writeAnswerStatus[writeKey];
+      const wTag = wItem.metaTag ? ` · ${wItem.metaTag}` : "";
+      $("writeStepLabel").textContent = `2. Writing Practice (${wIdx + 1}/${writeList.length})${wTag}`;
+      $("writeInstruction").textContent = `Instruction: ${wItem.instruction || "Write the answer in Traditional Chinese."}`;
+      $("writePrompt").textContent = wItem.prompt;
+
+      const wPyAid = wItem.promptPy || (wItem.answerPy ? `Answer pinyin aid: ${wItem.answerPy}` : "");
+      $("writePromptPy").textContent = wPyAid ? `Pinyin: ${wPyAid}` : "";
+      $("writePromptPy").classList.toggle("hidden", !state.showPinyin || !wPyAid);
+
+      $("writePromptEn").textContent = wItem.promptEn ? `English hint: ${wItem.promptEn}` : "";
+      $("writePromptEn").classList.toggle("hidden", !state.showEnglish || !wItem.promptEn);
+
+      if (writeStatus === true) {
+        setAnswerFeedback($("writeFeedback"), "correct", "✓ Correct!");
+      } else if (writeStatus === false) {
+        setAnswerFeedback(
+          $("writeFeedback"),
+          "incorrect",
+          "Not quite an exact match yet—check your characters or click Show Solution when ready."
+        );
+      } else {
+        setAnswerFeedback(
+          $("writeFeedback"),
+          null,
+          ex.write ? "✓ Writing practice completed for this chapter." : ""
+        );
+      }
+
+      $("toggleWriteSolutionBtn").textContent = state.showWriteSolution ? "Hide Solution" : "Show Solution";
+      const writeSolBox = $("writeSolutionBox");
+      if (state.showWriteSolution) {
+        writeSolBox.classList.remove("hidden");
+        writeSolBox.innerHTML = `
+          <div><strong>Target Answer:</strong> ${wItem.answer || "(Open response)"}
+            ${state.showPinyin && wItem.answerPy ? `<span style="color:var(--accent-forest);margin-left:0.35rem;">(${wItem.answerPy})</span>` : ""}
+            ${state.showEnglish && wItem.answerEn ? `<span style="color:var(--ink-secondary);margin-left:0.35rem;">— ${wItem.answerEn}</span>` : ""}
+          </div>
+          ${wItem.explanation ? `<div style="margin-top:0.25rem;color:var(--ink-secondary);">${wItem.explanation}</div>` : ""}
+        `;
+      } else {
+        writeSolBox.classList.add("hidden");
+        writeSolBox.innerHTML = "";
+      }
+
+      const speakList = ch.studySets.speak;
+      const sIdx = idxMap.speak % speakList.length;
+      const sItem = speakList[sIdx];
+      const sTag = sItem.metaTag ? ` · ${sItem.metaTag}` : "";
+      $("speakStepLabel").textContent = `3. Speaking Practice (${sIdx + 1}/${speakList.length} · Mandarin zh-TW)${sTag}`;
+      $("speakInstruction").textContent = `Instruction: ${sItem.instruction || "Speak the target Chinese phrase aloud."}`;
+      $("speakPrompt").textContent = sItem.prompt || "";
+      $("speakPrompt").classList.toggle("hidden", !sItem.prompt);
+
+      $("speakPromptPy").textContent = sItem.promptPy ? `Prompt pinyin: ${sItem.promptPy}` : "";
+      $("speakPromptPy").classList.toggle("hidden", !state.showPinyin || !sItem.promptPy);
+
+      const speakEnText = sItem.promptEn || sItem.en || "";
+      $("speakPromptEn").textContent = speakEnText ? `English: ${speakEnText}` : "";
+      $("speakPromptEn").classList.toggle("hidden", !state.showEnglish || !speakEnText);
+
+      $("toggleSpeakPhraseBtn").textContent = state.showSpeakPhrase ? "Hide Phrase" : "Show Phrase";
+      $("speakTargetZh").textContent = sItem.zh;
+      $("speakTargetPy").textContent = sItem.py;
+      $("speakTargetZh").classList.toggle("hidden", !state.showSpeakPhrase);
+      $("speakTargetPy").classList.toggle("hidden", !state.showSpeakPhrase || !state.showPinyin);
+
+      const speakExpBox = $("speakExplanationBox");
+      if (sItem.explanation && state.showSpeakPhrase) {
+        speakExpBox.classList.remove("hidden");
+        speakExpBox.innerHTML = `<div style="color:var(--ink-secondary);">${sItem.explanation}</div>`;
+      } else {
+        speakExpBox.classList.add("hidden");
+        speakExpBox.innerHTML = "";
+      }
+
+      if (ex.speak && !$("speakFeedback").textContent) {
+        $("speakFeedback").textContent = "✓ Speaking practice completed!";
+      }
+    }
+
+    function renderSlimTreatAndGate(ch) {
+      const treat = getTreat(ch.treatId);
+      const owned = state.collectedTreats.includes(treat.id);
+      const scrollEarned = state.collectedWisdom.some((w) => w.id === ch.id);
+      $("slimTreatCard").innerHTML = `
+        <img src="${treat.img}" alt="${treat.en}" />
+        <div>
+          <div style="font-weight: 700; color: var(--accent-forest); font-size: 0.95rem;">
+            Chapter Treat: ${treat.zh} ${owned ? "✓" : ""}
+          </div>
+          <div class="${state.showPinyin ? "" : "hidden"}" style="font-size: 0.82rem; color: var(--accent-forest);">${treat.py}</div>
+          <div class="${state.showEnglish ? "" : "hidden"}" style="font-size: 0.82rem; color: var(--ink-secondary);">${treat.en} · Scroll: ${scrollEarned ? "Collected ✓" : "At 50%"}</div>
+        </div>
+      `;
+
+      const gate = getChapterReadiness(ch);
+      $("completeChapterBtn").disabled = !gate.readyForTreat;
+      if (gate.readyForTreat) {
+        $("gateHint").textContent = "Chapter complete—receive your Dragon praise & treat for the road ahead!";
+      } else {
+        const missing = [];
+        if (!gate.allCardsStudied) missing.push("study all new vocab & grammar flashcards");
+        if (!gate.allExDone) missing.push("finish read, write & speak checks");
+        $("gateHint").textContent = `Dragon Scroll unlocks at 50%; Treat unlocks at 100% (${missing.join(" & ")}).`;
+      }
+    }
+
+    // Destination renderers: update lore, pharmacy, courtyard, temple, and pantry views.
+    function renderLoreScreen(ch) {
+      const houseTitle = `${state.personName}'s Courtyard House`;
+      if (state.loreMode === "architecture") {
+        $("loreBg").src = "images/bg-hokkien-courtyard.jpeg";
+        $("loreBg").alt = houseTitle;
+        $("loreKicker").textContent = `${houseTitle} · Architecture Scroll`;
+        $("loreTitle").textContent = "Hokkien Courtyard Architecture (閩南式建築)";
+        $("loreBody").textContent = "Traditional courtyard houses in Taiwan organize rooms around an open courtyard for natural light, airflow, and family gathering.";
+        $("loreExtra").textContent = "Red brick walls, carved wood, and curved roof ridges reflect generations of regional craft.";
+      } else if (state.loreMode === "pharmacy") {
+        $("loreBg").src = "images/bg-tcm-pharmacy.jpeg";
+        $("loreBg").alt = "Herbal Pharmacy";
+        $("loreKicker").textContent = "Pharmacy · Apothecary Scroll";
+        $("loreTitle").textContent = "The Herbal Apothecary Tradition (中藥房)";
+        $("loreBody").textContent = "Traditional herbal pharmacies organize dried botanicals in labeled drawers so each remedy is kept in balance and easy to find.";
+        $("loreExtra").textContent = "Grouping vocabulary by topic or chapter echoes how apothecaries keep study organized.";
+      } else if (state.loreMode === "temple") {
+        $("loreBg").src = "images/bg-temple.jpeg";
+        $("loreBg").alt = "Temple";
+        $("loreKicker").textContent = "Temple · Spiritual Scroll";
+        $("loreTitle").textContent = "Temples, Deities & Living Faith";
+        $("loreBody").textContent = "In Taiwan, folk faith, Buddhism, Taoism, and everyday gratitude weave naturally together around neighborhood shrines and temples.";
+        $("loreExtra").textContent = "Deities like Mazu (媽祖) and Tudigong (土地公) feel close to daily life, travel, and community care.";
+      } else {
+        $("loreBg").src = ch.bg;
+        $("loreBg").alt = ch.title;
+        $("loreKicker").textContent = `${ch.kicker} · Guidebook Fun Fact`;
+        $("loreTitle").textContent = `${ch.title} — Fun Fact`;
+        $("loreBody").textContent = ch.funFact;
+      }
+    }
+
+    function renderPharmacyScreen() {
+      document.querySelectorAll("#groupModeRow .group-mode-btn").forEach((b) => {
+        const active = b.dataset.mode === state.pharmacyGroupMode;
+        b.classList.toggle("active", active);
+        b.setAttribute("aria-pressed", String(active));
+      });
+      document.querySelectorAll("#masteryFilterRow .filter-btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.mastery === state.pharmacyMasteryFilter);
+      });
+
+      const houseLabel = `${state.personName}'s Courtyard House`;
+      const customHouseLabels = [...new Set([
+        houseLabel,
+        ...getAvailableCustomVocab()
+          .map(getCustomVocabChapterLabel)
+          .filter(Boolean)
+      ])];
+      const options = state.pharmacyGroupMode === "topic"
+        ? TOPICS
+        : ["All", ...CHAPTERS.map((c) => c.label), ...customHouseLabels];
+
+      if (!options.includes(state.pharmacyFilter)) {
+        state.pharmacyFilter = "All";
+      }
+
+      const subRow = $("subFilterRow");
+      subRow.innerHTML = "";
+      options.forEach((opt) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `filter-btn ${state.pharmacyFilter === opt ? "active" : ""}`;
+        btn.textContent = opt;
+        btn.addEventListener("click", () => {
+          state.pharmacyFilter = opt;
+          renderPharmacyScreen();
+        });
+        subRow.appendChild(btn);
+      });
+
+      const items = allVocab().filter((v) => {
+        if (v.source === "home" && !isCustomVocabAvailable(v)) return false;
+        const vChapter = v.source === "home" ? getCustomVocabChapterLabel(v) : v.chapter;
+        const matchesGroup = state.pharmacyFilter === "All"
+          || (state.pharmacyGroupMode === "topic" ? v.topic === state.pharmacyFilter : sameChapter(vChapter, state.pharmacyFilter));
+        if (!matchesGroup) return false;
+
+        const isMastered = state.masteredIds.includes(v.id);
+        const isStudied = state.studiedIds.includes(v.id);
+        if (state.pharmacyMasteryFilter === "mastered") return isMastered;
+        if (state.pharmacyMasteryFilter === "review") return isStudied && !isMastered;
+        return true;
+      });
+
+      const grid = $("pharmacyGrid");
+      grid.innerHTML = "";
+      if (items.length === 0) {
+        grid.innerHTML = `<p style="color: var(--ink-secondary);">No words match this filter yet.</p>`;
+        return;
+      }
+
+      items.forEach((v) => {
+        const studied = state.studiedIds.includes(v.id);
+        const mastered = state.masteredIds.includes(v.id);
+        const statusLabel = mastered ? "Mastered" : (studied ? "Needs Review" : "Unstudied");
+        const statusClass = mastered ? "mastered" : (studied ? "review" : "");
+        const displayChapter = v.source === "home" ? getCustomVocabChapterLabel(v) : v.chapter;
+
+        const card = document.createElement("div");
+        card.className = `lexicon-card ${studied ? "" : "locked"}`;
+        card.innerHTML = `
+          <span class="status-pill ${statusClass}">${statusLabel}</span>
+          <div style="font-size: 0.72rem; font-weight: 700; color: var(--accent-vermilion);">${escapeHtml(v.topic)} · ${escapeHtml(displayChapter)}</div>
+          <div style="font-size: 1.25rem; font-weight: 700; margin: 0.2rem 0;">${studied ? escapeHtml(v.zh) : "???"}</div>
+          <div class="${state.showPinyin ? "" : "hidden"}" style="font-size: 0.88rem; color: var(--accent-forest);">${studied ? escapeHtml(v.py) : "Study flashcard to unlock"}</div>
+          <div class="${state.showEnglish ? "" : "hidden"}" style="font-size: 0.88rem; color: var(--ink-secondary);">${studied ? escapeHtml(v.en) : ""}</div>
+          ${studied ? `<button type="button" class="audio-btn" style="margin-top: 0.5rem;">🔊 Listen</button>` : ""}
+        `;
+        const listenBtn = card.querySelector(".audio-btn");
+        if (listenBtn) {
+          listenBtn.setAttribute("aria-pressed", "false");
+          listenBtn.addEventListener("click", () => speakMandarin(v.zh, listenBtn));
+        }
+        grid.appendChild(card);
+      });
+    }
+
+    function renderTreatShelf() {
+      const totalSlots = Math.max(8, TREATS.length);
+      $("shelfProgressLabel").textContent = `${state.collectedTreats.length}/${totalSlots} Treats Displayed`;
+      const shelf = $("treatShelfGrid");
+      shelf.innerHTML = "";
+
+      for (let idx = 0; idx < totalSlots; idx++) {
+        const treat = TREATS[idx];
+        const unlocked = treat && state.collectedTreats.includes(treat.id);
+        const slot = document.createElement("div");
+        slot.className = `treat-slot ${unlocked ? "filled" : ""}`;
+        if (unlocked && treat) {
+          slot.innerHTML = `
+            <img src="${treat.img}" alt="${treat.en}" />
+            <div style="font-weight: 700; font-size: 0.8rem;">${treat.zh}</div>
+            <div class="${state.showEnglish ? "" : "hidden"}" style="font-size: 0.7rem; color: var(--ink-secondary);">${treat.en}</div>
+          `;
+        } else {
+          slot.innerHTML = `
+            <div style="font-size: 0.74rem; font-weight: 700; color: var(--ink-secondary);">Slot ${idx + 1}</div>
+            <div style="font-size: 0.7rem; color: var(--ink-secondary);">Empty</div>
+          `;
+        }
+        shelf.appendChild(slot);
+      }
+    }
+
+    function getReviewPool() {
+      const availableCustomVocab = getAvailableCustomVocab();
+      const customIds = new Set([...state.customVocab, ...invitedGuestVocab].map((item) => item.id));
+      const poolIds = [...new Set([
+        ...state.studiedIds.filter((id) => !customIds.has(id)),
+        ...availableCustomVocab.map((item) => item.id)
+      ])];
+      return poolIds.map((id) => getVocab(id)).filter(Boolean);
+    }
+
+    function getTeaReviewPool() {
+      const invitedGuests = new Set(getTeaGuestsForCurrentUser());
+      return getAvailableCustomVocab().filter((item) => invitedGuests.has(getCustomVocabOwnerName(item)));
+    }
+
+    function shuffleIndices(length) {
+      const indices = Array.from({ length }, (_, index) => index);
+      for (let i = indices.length - 1; i > 0; i -= 1) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [indices[i], indices[j]] = [indices[j], indices[i]];
+      }
+      if (indices.length > 1 && indices.every((index, position) => index === position)) {
+        [indices[0], indices[1]] = [indices[1], indices[0]];
+      }
+      return indices;
+    }
+
+    function getShuffledOptions(options, savedOrders, orderKey) {
+      const savedIndices = savedOrders[orderKey];
+      const isValid = Array.isArray(savedIndices) &&
+        savedIndices.length === options.length &&
+        savedIndices.every((index) => Number.isInteger(index) && index >= 0 && index < options.length) &&
+        new Set(savedIndices).size === options.length;
+      const indices = isValid ? savedIndices : shuffleIndices(options.length);
+      if (!isValid) savedOrders[orderKey] = indices;
+      return indices.map((index) => options[index]);
+    }
+
+    function getLibraryOrderedItems(chapterId, listName, items) {
+      const chapterOrders = state.libraryShuffleOrders && state.libraryShuffleOrders[chapterId];
+      if (!chapterOrders || !Array.isArray(chapterOrders[listName])) return items;
+
+      let indices = chapterOrders[listName];
+      const valid = indices.length === items.length &&
+        indices.every((index) => Number.isInteger(index) && index >= 0 && index < items.length) &&
+        new Set(indices).size === items.length;
+      if (!valid) {
+        indices = shuffleIndices(items.length);
+        chapterOrders[listName] = indices;
+      }
+      return indices.map((index) => items[index]);
+    }
+
+    function renderTeaGuestSection() {
+      const guestGrid = $("teaGuestGrid");
+      guestGrid.innerHTML = "";
+      const invitedGuests = getTeaGuestsForCurrentUser();
+      const profiles = Array.from(document.querySelectorAll("#companionPicker .companion-option"))
+        .map((option) => ({
+          person: option.dataset.person,
+          critter: option.dataset.critter,
+          companionSrc: option.dataset.companion
+        }))
+        .filter((profile) => profile.person && profile.person !== state.personName);
+
+      profiles.forEach((profile) => {
+        const invited = invitedGuests.includes(profile.person);
+        const vocabCount = getAvailableCustomVocab()
+          .filter((item) => getCustomVocabOwnerName(item) === profile.person).length;
+        const card = document.createElement("div");
+        card.className = "tea-guest-card";
+
+        const profileRow = document.createElement("div");
+        profileRow.className = "tea-guest-profile";
+        const image = document.createElement("img");
+        image.src = profile.companionSrc;
+        image.alt = `${profile.person} and ${profile.critter}`;
+        const name = document.createElement("strong");
+        name.textContent = `${profile.person} & ${profile.critter}`;
+        profileRow.append(image, name);
+
+        const status = document.createElement("div");
+        status.style.color = "var(--ink-secondary)";
+        status.style.fontSize = "0.84rem";
+        status.textContent = invited
+          ? `${vocabCount} personal vocabulary card${vocabCount === 1 ? "" : "s"} · sharing tea with you`
+          : "Invite to add their personal vocabulary to your study deck.";
+
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = invited ? "secondary-btn" : "primary-btn";
+        button.textContent = invited ? "Wave Goodbye" : "Invite to Tea";
+        button.setAttribute("aria-pressed", String(invited));
+        button.addEventListener("click", async () => {
+          const nextGuests = getTeaGuestsForCurrentUser();
+          const guestIdx = nextGuests.indexOf(profile.person);
+          if (guestIdx >= 0) nextGuests.splice(guestIdx, 1);
+          else nextGuests.push(profile.person);
+          state.teaGuestsByHost[state.personName] = nextGuests;
+          state.teaReviewIdx = 0;
+          state.teaReviewFlipped = false;
+          invitedGuestVocab = invitedGuestVocab.filter((item) => getCustomVocabOwnerName(item) !== profile.person);
+          save();
+          renderHomeScreen();
+          await loadInvitedGuestVocab();
+          renderHomeScreen();
+          renderPharmacyScreen();
+        });
+
+        card.append(profileRow, status, button);
+        guestGrid.appendChild(card);
+      });
+    }
+
+    function renderTeaStudyDeck() {
+      const pool = getTeaReviewPool();
+      const stage = $("teaReviewStage");
+      const flipBtn = $("teaReviewFlipBtn");
+      const audioBtn = $("teaReviewAudioBtn");
+      const againBtn = $("teaReviewAgainBtn");
+      const masterBtn = $("teaReviewMasterBtn");
+      const nextBtn = $("teaReviewNextBtn");
+      $("teaReviewCount").textContent = `${pool.length} guest card${pool.length === 1 ? "" : "s"}`;
+      flipBtn.setAttribute("aria-pressed", String(pool.length > 0 && state.teaReviewFlipped));
+      [flipBtn, audioBtn, againBtn, masterBtn, nextBtn].forEach((button) => {
+        button.disabled = pool.length === 0;
+      });
+
+      if (pool.length === 0) {
+        stage.innerHTML = `<div style="color: var(--ink-secondary);">Invite a guest above to bring their personal vocabulary to the tea table.</div>`;
+        return;
+      }
+
+      const idx = ((state.teaReviewIdx % pool.length) + pool.length) % pool.length;
+      state.teaReviewIdx = idx;
+      const item = pool[idx];
+      const isMastered = state.masteredIds.includes(item.id);
+      stage.innerHTML = `
+        <span class="status-pill ${isMastered ? "mastered" : "review"}" style="align-self: center;">${isMastered ? "Mastered" : "In Review"}</span>
+        <div class="flashcard-zh">${escapeHtml(item.zh)}</div>
+        <div class="flashcard-py ${state.showPinyin ? "" : "hidden"}">${escapeHtml(item.py)}</div>
+        <div class="flashcard-en ${state.showEnglish ? "" : "hidden"}">${escapeHtml(item.en)}</div>
+        <div class="flashcard-back-note ${state.teaReviewFlipped ? "" : "hidden"}">
+          <strong>From ${escapeHtml(getCustomVocabOwnerName(item))}:</strong> ${escapeHtml(item.story || `${item.topic} · ${item.chapter}`)}
+        </div>
+      `;
+    }
+
+    function renderHomeScreen() {
+      const houseTitle = `${state.personName}'s Courtyard House`;
+      $("homeHeading").textContent = houseTitle;
+      $("homeSubtitle").textContent = `Hokkien Courtyard House · ${state.critterName} Companion`;
+      $("homeCompanionImg").src = state.companionSrc;
+      $("homeCompanionImg").alt = `${state.personName} and ${state.critterName}`;
+      $("homeCompanionLabel").textContent = `${state.personName} & ${state.critterName}`;
+
+      renderTreatShelf();
+
+      document.querySelectorAll("#homeSectionButtons button").forEach((btn) => {
+        btn.classList.toggle("active-tab", btn.dataset.homeSec === state.homeSection);
+      });
+
+      $("homeSecVocab").classList.toggle("hidden", state.homeSection !== "vocab");
+      $("homeSecNotebook").classList.toggle("hidden", state.homeSection !== "notebook");
+      $("homeSecLibrary").classList.toggle("hidden", state.homeSection !== "library");
+      $("homeSecTea").classList.toggle("hidden", state.homeSection !== "tea");
+
+      const pool = getReviewPool();
+      $("homeReviewCount").textContent = `${pool.length} card(s)`;
+      if (pool.length === 0) {
+        $("homeReviewStage").innerHTML = `<div style="color: var(--ink-secondary);">Study cards or add your own vocabulary to review here.</div>`;
+      } else {
+        const idx = ((state.homeReviewIdx % pool.length) + pool.length) % pool.length;
+        state.homeReviewIdx = idx;
+        const item = pool[idx];
+        const isMastered = state.masteredIds.includes(item.id);
+        $("homeReviewStage").innerHTML = `
+          <span class="status-pill ${isMastered ? "mastered" : "review"}" style="align-self: center;">${isMastered ? "Mastered" : "In Review"}</span>
+          <div class="flashcard-zh">${escapeHtml(item.zh)}</div>
+          <div class="flashcard-py ${state.showPinyin ? "" : "hidden"}">${escapeHtml(item.py)}</div>
+          <div class="flashcard-en ${state.showEnglish ? "" : "hidden"}">${escapeHtml(item.en)}</div>
+          <div class="flashcard-back-note ${state.homeReviewFlipped ? "" : "hidden"}">
+            <strong>Study Note:</strong> ${escapeHtml(item.story || `${item.topic} · ${item.chapter}`)}
+          </div>
+        `;
+      }
+
+      renderTeaGuestSection();
+      renderTeaStudyDeck();
+
+      const notesList = $("taggedNotesList");
+      notesList.innerHTML = "";
+      if (state.taggedNotes.length === 0) {
+        notesList.innerHTML = `<div style="font-size: 0.86rem; color: var(--ink-secondary);">No tagged notes yet. Add a note above with a topic, chapter, or study tag.</div>`;
+      } else {
+        state.taggedNotes.forEach((n) => {
+          const row = document.createElement("div");
+          row.style.cssText = "background:#fffdf7;border:1px solid var(--border-ink);border-radius:8px;padding:0.6rem 0.8rem;";
+          row.innerHTML = `<span class="status-pill" style="margin-right:0.4rem;">${escapeHtml(n.tag)}</span><span>${escapeHtml(n.text)}</span>`;
+          notesList.appendChild(row);
+        });
+      }
+
+      $("libModeDrillBtn").classList.toggle("active", state.libraryMode === "drill");
+      $("libModeCheckBtn").classList.toggle("active", state.libraryMode === "check");
+
+      const libRow = $("libraryChapterRow");
+      libRow.innerHTML = "";
+      CHAPTERS.forEach((c, idx) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = `filter-btn ${idx === state.libraryChapterIdx ? "active" : ""}`;
+        b.textContent = c.tab;
+        b.addEventListener("click", () => {
+          state.libraryChapterIdx = idx;
+          state.drillStep = 0;
+          if (state.libraryOptionOrders && typeof state.libraryOptionOrders === "object") {
+            delete state.libraryOptionOrders[c.id];
+          }
+          if (state.libraryAnswerByChapter && typeof state.libraryAnswerByChapter === "object") {
+            delete state.libraryAnswerByChapter[c.id];
+          }
+          renderHomeScreen();
+        });
+        libRow.appendChild(b);
+      });
+
+      const chosenCh = CHAPTERS[state.libraryChapterIdx] || CHAPTERS[0];
+      const box = $("libraryPromptBox");
+      const chapterShuffleOrders = state.libraryShuffleOrders && state.libraryShuffleOrders[chosenCh.id];
+      const isLibraryShuffled = Boolean(chapterShuffleOrders);
+      $("libShuffleBtn").setAttribute("aria-pressed", String(isLibraryShuffled));
+      $("libOrderBtn").setAttribute("aria-pressed", String(!isLibraryShuffled));
+
+      if (state.libraryMode === "drill") {
+        const qList = chosenCh.studySets.read;
+        const orderedQuestions = getLibraryOrderedItems(chosenCh.id, "drill", qList);
+        const q = orderedQuestions[state.drillStep % orderedQuestions.length];
+        if (!state.libraryOptionOrders || typeof state.libraryOptionOrders !== "object" || Array.isArray(state.libraryOptionOrders)) {
+          state.libraryOptionOrders = {};
+        }
+        if (!state.libraryOptionOrders[chosenCh.id] || typeof state.libraryOptionOrders[chosenCh.id] !== "object" || Array.isArray(state.libraryOptionOrders[chosenCh.id])) {
+          state.libraryOptionOrders[chosenCh.id] = {};
+        }
+        const options = getShuffledOptions(q.options, state.libraryOptionOrders[chosenCh.id], String(state.drillStep));
+        const savedAnswer = state.libraryAnswerByChapter && state.libraryAnswerByChapter[chosenCh.id];
+        const answer = savedAnswer && savedAnswer.step === state.drillStep ? savedAnswer : null;
+        box.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.4rem;">
+            <strong style="color:var(--accent-vermilion);">Repeatable Revision Drill · ${chosenCh.label}</strong>
+            <div style="display:flex;gap:0.4rem;align-items:center;">
+              <span style="font-size:0.82rem;font-weight:700;">Drill Score: ${state.drillScore}</span>
+              <button type="button" class="secondary-btn" id="resetDrillBtn">Reset Drill</button>
+            </div>
+          </div>
+          <p style="margin:0.55rem 0 0.45rem;font-weight:700;">${q.prompt}</p>
+          <div class="choice-row" id="drillChoices"></div>
+          <div class="answer-feedback" id="drillFeedback" role="status" aria-live="polite"></div>
+          ${answer ? `<button type="button" class="secondary-btn" id="nextDrillBtn" style="margin-top:0.5rem;">Next Question →</button>` : ""}
+        `;
+        const cRow = box.querySelector("#drillChoices");
+        options.forEach((opt) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "choice-btn";
+          if (answer && opt === q.answer) btn.classList.add("correct");
+          else if (answer && opt === answer.selected) btn.classList.add("wrong");
+          btn.disabled = Boolean(answer);
+          btn.textContent = opt;
+          btn.addEventListener("click", () => {
+            if (answer) return;
+            const isCorrect = opt === q.answer;
+            state.libraryAnswerByChapter[chosenCh.id] = {
+              step: state.drillStep,
+              selected: opt,
+              isCorrect
+            };
+            if (isCorrect) state.drillScore += 1;
+            recordAnswerResult(isCorrect);
+            save();
+            renderHomeScreen();
+          });
+          cRow.appendChild(btn);
+        });
+        if (answer) {
+          setAnswerFeedback(
+            box.querySelector("#drillFeedback"),
+            answer.isCorrect ? "correct" : "incorrect",
+            answer.isCorrect ? "✓ Correct!" : `Not quite—the correct answer is ${q.answer}.`
+          );
+          box.querySelector("#nextDrillBtn").addEventListener("click", () => {
+            if (state.libraryOptionOrders && state.libraryOptionOrders[chosenCh.id]) {
+              delete state.libraryOptionOrders[chosenCh.id][String(state.drillStep)];
+            }
+            state.drillStep += 1;
+            delete state.libraryAnswerByChapter[chosenCh.id];
+            save();
+            renderHomeScreen();
+          });
+        }
+        box.querySelector("#resetDrillBtn").addEventListener("click", () => {
+          state.drillScore = 0;
+          state.drillStep = 0;
+          delete state.libraryAnswerByChapter[chosenCh.id];
+          delete state.libraryOptionOrders[chosenCh.id];
+          save();
+          renderHomeScreen();
+        });
+      } else {
+        const chapterWords = chosenCh.vocabIds.map((id) => getVocab(id)).filter(Boolean);
+        const orderedChapterWords = getLibraryOrderedItems(chosenCh.id, "mastery", chapterWords);
+        const learnedCount = chapterWords.filter((w) => state.studiedIds.includes(w.id)).length;
+        const masteredCount = chapterWords.filter((w) => state.masteredIds.includes(w.id)).length;
+        box.innerHTML = `
+          <strong style="color:var(--accent-indigo);">Learned Mastery Check · ${chosenCh.label}</strong>
+          <p style="margin:0.4rem 0 0.6rem;font-size:0.9rem;">
+            Studied: <strong>${learnedCount}/${chapterWords.length}</strong> · Mastered: <strong>${masteredCount}/${chapterWords.length}</strong>
+          </p>
+          <div style="display:grid;gap:0.45rem;">
+            ${chapterWords.length === 0
+              ? `<div style="font-size:0.85rem;color:var(--ink-secondary);">Review chapter—all Lessons 1–7 words are tracked in their respective chapters.</div>`
+              : orderedChapterWords.map((w) => {
+                  const isStudied = state.studiedIds.includes(w.id);
+                  const isMastered = state.masteredIds.includes(w.id);
+                  return `
+                    <div style="display:flex;justify-content:space-between;align-items:center;background:#fff8ea;border:1px solid var(--border-ink);border-radius:8px;padding:0.5rem 0.75rem;">
+                      <div>
+                        <strong>${isStudied ? w.zh : "???"}</strong>
+                        <span style="font-size:0.84rem;color:var(--ink-secondary);margin-left:0.4rem;">${isStudied ? `${w.py} · ${w.en}` : "Not studied yet"}</span>
+                      </div>
+                      <span class="status-pill ${isMastered ? "mastered" : (isStudied ? "review" : "")}">${isMastered ? "Mastered" : (isStudied ? "Studied" : "Pending")}</span>
+                    </div>
+                  `;
+                }).join("")}
+          </div>
+        `;
+      }
+    }
+
+    function renderTempleScreen() {
+      const stack = $("templeScrollStack");
+      const reader = $("templeActiveScrollReader");
+      const heading = $("templeScrollsHeading");
+      stack.innerHTML = "";
+
+      const unlockedScrolls = state.collectedWisdom;
+      if (heading) {
+        heading.textContent = `Unlocked Scrolls (${unlockedScrolls.length}/${CHAPTERS.length})`;
+      }
+
+      if (!unlockedScrolls || unlockedScrolls.length === 0) {
+        state.selectedTempleScrollId = null;
+        reader.innerHTML = `
+          <h3 style="margin:0 0 0.4rem;font-family:Georgia,serif;">No Dragon Scrolls Unlocked Yet</h3>
+          <p style="margin:0;color:var(--ink-secondary);">
+            Reach 50% readiness in a chapter—or finish a chapter—to earn its Dragon Scroll and unroll it here.
+          </p>
+        `;
+        return;
+      }
+
+      if (!state.selectedTempleScrollId || !unlockedScrolls.some((w) => w.id === state.selectedTempleScrollId)) {
+        state.selectedTempleScrollId = unlockedScrolls[0].id;
+      }
+
+      unlockedScrolls.forEach((w, idx) => {
+        const isOpen = w.id === state.selectedTempleScrollId;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `closed-scroll-token ${isOpen ? "open-scroll" : ""}`;
+        btn.innerHTML = `
+          <img src="images/closed-scroll.png" alt="Unlocked scroll ${idx + 1}" />
+          <span style="font-size:0.74rem;font-weight:700;">Scroll ${idx + 1}</span>
+        `;
+        btn.addEventListener("click", () => {
+          state.selectedTempleScrollId = w.id;
+          renderTempleScreen();
+        });
+        stack.appendChild(btn);
+      });
+
+      const active = unlockedScrolls.find((w) => w.id === state.selectedTempleScrollId) || unlockedScrolls[0];
+      reader.innerHTML = `
+        <div style="font-size:0.76rem;font-weight:700;color:var(--accent-vermilion);">${escapeHtml(active.chapterKicker || active.chapter_id || "")}</div>
+        <h3 style="margin:0.2rem 0 0.45rem;font-family:Georgia,serif;">🐉 ${escapeHtml(active.title || active.scroll_title || "")}</h3>
+        <p style="margin:0 0 0.55rem;font-size:0.95rem;font-style:italic;">"${escapeHtml(active.story || active.dragon_story || "")}"</p>
+        <p style="margin:0;font-size:0.9rem;color:var(--ink-secondary);">${escapeHtml(active.fact || active.cultural_fact || "")}</p>
+      `;
+    }
+
+    function renderPantry() {
+      $("pantryHeading").textContent = `${state.personName}'s Pantry`;
+      $("companionTreatReaction").textContent = state.collectedTreats.length > 0
+        ? `${state.critterName} has ${state.collectedTreats.length} treat(s) collected!`
+        : `Complete chapters to earn treats for ${state.critterName}.`;
+
+      const grid = $("pantryGrid");
+      grid.innerHTML = "";
+      TREATS.forEach((t) => {
+        const unlocked = state.collectedTreats.includes(t.id);
+        const tile = document.createElement("div");
+        tile.className = `pantry-tile ${unlocked ? "" : "locked"}`;
+        tile.innerHTML = `
+          <img src="${t.img}" alt="${t.en}" />
+          <div style="font-weight: 700;">${t.zh}</div>
+          <div class="${state.showPinyin ? "" : "hidden"}" style="font-size: 0.85rem; color: var(--accent-forest);">${t.py}</div>
+          <div class="${state.showEnglish ? "" : "hidden"}" style="font-size: 0.85rem; color: var(--ink-secondary);">${t.en}</div>
+          <div style="font-size: 0.78rem; color: var(--ink-secondary); margin-top: 0.35rem; text-align: left;">
+            ${unlocked ? (t.treat_back_note || "") : "Earn this treat by completing its chapter."}
+          </div>
+        `;
+        grid.appendChild(tile);
+      });
+    }
+
+    // Master redraw: refresh every visible section after state or curriculum changes.
+    function renderAll() {
+      syncAuthAndViews();
+      syncToggleButtons();
+      syncMusic();
+      renderAnswerStreak();
+      if (!state.loggedIn) return;
+      try {
+        const ch = getChapter();
+        renderChapterTabs();
+        renderProgress(ch);
+        renderStage(ch);
+        renderDeckExpansion();
+        renderPracticeExpansion();
+        renderVocabFlashcard(ch);
+        renderGrammarFlashcard(ch);
+        renderChapterExercises(ch);
+        renderSlimTreatAndGate(ch);
+        renderLoreScreen(ch);
+        renderPharmacyScreen();
+        renderHomeScreen();
+        renderTempleScreen();
+        renderPantry();
+      } catch (err) {
+        console.error("[FCC] Render error:", err);
+      }
+    }
+
+    /* Event bindings: player/login and top controls. */
+    $("companionPicker").addEventListener("click", (e) => {
+      const card = e.target.closest(".companion-option");
+      if (!card) return;
+      enterLearningHub(card.dataset.person, card.dataset.critter, card.dataset.companion);
+    });
+
+    $("nextBeatBtn").addEventListener("click", () => {
+      state.beatIdx += 1;
+      save();
+      renderStage(getChapter());
+    });
+
+    $("switchPlayerBtn").addEventListener("click", () => {
+      const previousPlayerKey = activePlayerKey;
+      save();
+      void flushRemoteSave(previousPlayerKey);
+      state.loggedIn = false;
+      state.expandedDeck = null;
+      activePlayerKey = null;
+      activeCloudReady = false;
+      invitedGuestVocab = [];
+      guestVocabRequestId += 1;
+      setSyncStatus(SUPABASE_CONFIGURED
+        ? "Choose a critter to load its shared cloud progress."
+        : "Cloud sync is not configured yet; progress is saved only on this device.");
+      syncAuthAndViews();
+      scrollToTop();
+    });
+
+    $("toggleMusicBtn").addEventListener("click", () => {
+      state.musicOn = !state.musicOn;
+      save();
+      syncMusic();
+    });
+
+    $("musicVolumeSlider").addEventListener("input", (e) => {
+      const pct = Number(e.target.value) || 0;
+      state.musicVolume = pct / 100;
+      if (pct > 0 && !state.musicOn) state.musicOn = true;
+      save();
+      syncMusic();
+    });
+
+    document.querySelectorAll("#mainNav .nav-pill").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.activeView = btn.dataset.view;
+        state.expandedDeck = null;
+        save();
+        renderAll();
+        scrollToTop();
+      });
+    });
+
+    // Flashcard controls: expand panels and move, flip, listen to, or study cards.
+    $("expandVocabBtn").addEventListener("click", () => {
+      state.expandedDeck = state.expandedDeck === "vocab" ? null : "vocab";
+      renderDeckExpansion();
+    });
+
+    $("expandGrammarBtn").addEventListener("click", () => {
+      state.expandedDeck = state.expandedDeck === "grammar" ? null : "grammar";
+      renderDeckExpansion();
+    });
+
+    $("togglePracticeBtn").addEventListener("click", () => {
+      practiceOpen = !practiceOpen;
+      if (!practiceOpen) state.practiceFullscreen = false;
+      renderPracticeExpansion();
+    });
+
+    $("expandPracticeBtn").addEventListener("click", () => {
+      if (!practiceOpen) practiceOpen = true;
+      state.practiceFullscreen = !state.practiceFullscreen;
+      renderPracticeExpansion();
+    });
+
+    $("prevVocabBtn").addEventListener("click", () => {
+      state.vocabCardIdx -= 1;
+      state.vocabFlipped = false;
+      renderVocabFlashcard(getChapter());
+    });
+
+    $("nextVocabBtn").addEventListener("click", () => {
+      state.vocabCardIdx += 1;
+      state.vocabFlipped = false;
+      renderVocabFlashcard(getChapter());
+    });
+
+    $("flipVocabBtn").addEventListener("click", () => {
+      state.vocabFlipped = !state.vocabFlipped;
+      renderVocabFlashcard(getChapter());
+    });
+
+    $("vocabAudioBtn").addEventListener("click", () => {
+      const ch = getChapter();
+      const item = getVocab(ch.vocabIds[state.vocabCardIdx]);
+      if (item) speakMandarin(item.zh, $("vocabAudioBtn"));
+    });
+
+    $("vocabStudyBtn").addEventListener("click", () => {
+      const ch = getChapter();
+      const id = ch.vocabIds[state.vocabCardIdx];
+      if (id && !state.studiedIds.includes(id)) {
+        state.studiedIds.push(id);
+        save();
+        renderAll();
+        checkMidChapterDragonScroll(ch);
+      }
+    });
+
+    $("prevGrammarBtn").addEventListener("click", () => {
+      state.grammarCardIdx -= 1;
+      state.grammarFlipped = false;
+      renderGrammarFlashcard(getChapter());
+    });
+
+    $("nextGrammarBtn").addEventListener("click", () => {
+      state.grammarCardIdx += 1;
+      state.grammarFlipped = false;
+      renderGrammarFlashcard(getChapter());
+    });
+
+    $("flipGrammarBtn").addEventListener("click", () => {
+      state.grammarFlipped = !state.grammarFlipped;
+      renderGrammarFlashcard(getChapter());
+    });
+
+    $("grammarAudioBtn").addEventListener("click", () => {
+      const card = getChapter().grammarCards[state.grammarCardIdx];
+      if (card) speakMandarin(card.zh, $("grammarAudioBtn"));
+    });
+
+    $("grammarStudyBtn").addEventListener("click", () => {
+      const ch = getChapter();
+      const id = ch.grammarCards[state.grammarCardIdx].id;
+      if (id && !state.studiedIds.includes(id)) {
+        state.studiedIds.push(id);
+        save();
+        renderAll();
+        checkMidChapterDragonScroll(ch);
+      }
+    });
+
+    // Exercise controls: advance prompts and check writing/speaking answers.
+    $("nextReadBtn").addEventListener("click", () => advanceStudyStep("read", false));
+    $("nextWriteBtn").addEventListener("click", () => advanceStudyStep("write", false));
+    $("nextSpeakBtn").addEventListener("click", () => advanceStudyStep("speak", false));
+
+    $("nextStudyPromptBtn").addEventListener("click", () => {
+      advanceStudyStep("read", false);
+      advanceStudyStep("write", false);
+      advanceStudyStep("speak", false);
+    });
+
+    $("toggleWriteSolutionBtn").addEventListener("click", () => {
+      state.showWriteSolution = !state.showWriteSolution;
+      renderChapterExercises(getChapter());
+    });
+
+    $("toggleSpeakPhraseBtn").addEventListener("click", () => {
+      state.showSpeakPhrase = !state.showSpeakPhrase;
+      renderChapterExercises(getChapter());
+    });
+
+    $("checkWriteBtn").addEventListener("click", () => {
+      const ch = getChapter();
+      const wIdx = getStudyIdx(ch.id).write % ch.studySets.write.length;
+      const wItem = ch.studySets.write[wIdx];
+      const expected = (wItem.answer || "").trim();
+      const typed = $("writeAnswerInput").value.trim();
+      if (!typed) {
+        setAnswerFeedback($("writeFeedback"), null, "Type your Traditional Chinese answer first.");
+        return;
+      }
+      const matches = Boolean(expected && (
+        typed === expected ||
+        normalizeChineseText(typed) === normalizeChineseText(expected)
+      ));
+      recordAnswerResult(matches);
+      if (!state.writeAnswerStatus || typeof state.writeAnswerStatus !== "object" || Array.isArray(state.writeAnswerStatus)) {
+        state.writeAnswerStatus = {};
+      }
+      state.writeAnswerStatus[`${ch.id}_w${wIdx}`] = matches;
+      if (matches) {
+        state.exerciseDone[ch.id] = { ...getExStatus(ch.id), write: true };
+        setAnswerFeedback($("writeFeedback"), "correct", `✓ Great job! "${typed}" matches.`);
+        if (wItem.explanation) {
+          $("writeSolutionBox").classList.remove("hidden");
+          $("writeSolutionBox").innerHTML = `<div style="color:var(--ink-secondary);">${wItem.explanation}</div>`;
+        }
+        save();
+        renderProgress(ch);
+        renderSlimTreatAndGate(ch);
+        checkMidChapterDragonScroll(ch);
+      } else {
+        setAnswerFeedback(
+          $("writeFeedback"),
+          "incorrect",
+          "Not quite an exact match yet—check your characters or click Show Solution when ready."
+        );
+        save();
+      }
+    });
+
+    $("speakModelBtn").addEventListener("click", () => {
+      const ch = getChapter();
+      const sIdx = getStudyIdx(ch.id).speak % ch.studySets.speak.length;
+      speakMandarin(ch.studySets.speak[sIdx].zh, $("speakModelBtn"));
+    });
+
+    $("recordSpeakBtn").addEventListener("click", () => {
+      const ch = getChapter();
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) {
+        state.exerciseDone[ch.id] = { ...getExStatus(ch.id), speak: true };
+        $("speakFeedback").textContent = "Speech recognition isn't available in this browser—marked practice complete.";
+        save();
+        renderProgress(ch);
+        renderSlimTreatAndGate(ch);
+        checkMidChapterDragonScroll(ch);
+        return;
+      }
+      const rec = new SpeechRec();
+      rec.lang = "zh-TW";
+      rec.interimResults = false;
+      $("speakFeedback").textContent = "Listening... say the phrase in Mandarin.";
+      rec.onstart = () => setButtonActive($("recordSpeakBtn"), true);
+      rec.onend = () => setButtonActive($("recordSpeakBtn"), false);
+      rec.onresult = (ev) => {
+        const heard = ev.results[0][0].transcript || "";
+        state.exerciseDone[ch.id] = { ...getExStatus(ch.id), speak: true };
+        $("speakFeedback").textContent = `Heard "${heard}" · Speaking practice marked complete!`;
+        save();
+        renderProgress(ch);
+        renderSlimTreatAndGate(ch);
+        checkMidChapterDragonScroll(ch);
+      };
+      rec.onerror = () => {
+        setButtonActive($("recordSpeakBtn"), false);
+        $("speakFeedback").textContent = "Couldn't catch audio—check microphone permissions and try again.";
+      };
+      rec.start();
+    });
+
+    // View navigation: open lore screens or switch among chapter destinations.
+    $("openLoreBtn").addEventListener("click", () => {
+      state.loreMode = "chapter";
+      state.activeView = "lore";
+      renderAll();
+      scrollToTop();
+    });
+
+    $("openArchLoreBtn").addEventListener("click", () => {
+      state.loreMode = "architecture";
+      state.activeView = "lore";
+      renderAll();
+      scrollToTop();
+    });
+
+    $("openPharmacyLoreBtn").addEventListener("click", () => {
+      state.loreMode = "pharmacy";
+      state.activeView = "lore";
+      renderAll();
+      scrollToTop();
+    });
+
+    $("openTempleLoreBtn").addEventListener("click", () => {
+      state.loreMode = "temple";
+      state.activeView = "lore";
+      renderAll();
+      scrollToTop();
+    });
+
+    $("backFromLoreBtn").addEventListener("click", () => {
+      if (state.loreMode === "architecture") state.activeView = "home";
+      else if (state.loreMode === "pharmacy") state.activeView = "pharmacy";
+      else if (state.loreMode === "temple") state.activeView = "temple";
+      else state.activeView = "chapter";
+      renderAll();
+      scrollToTop();
+    });
+
+    $("openPharmacyBtn").addEventListener("click", () => {
+      state.activeView = "pharmacy";
+      renderAll();
+      scrollToTop();
+    });
+
+    $("backFromPharmacyBtn").addEventListener("click", () => {
+      state.activeView = "chapter";
+      renderAll();
+      scrollToTop();
+    });
+
+    $("backFromHomeBtn").addEventListener("click", () => {
+      state.activeView = "chapter";
+      renderAll();
+      scrollToTop();
+    });
+
+    $("backFromTempleBtn").addEventListener("click", () => {
+      state.activeView = "chapter";
+      renderAll();
+      scrollToTop();
+    });
+
+    document.querySelectorAll("#homeSectionButtons button").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.homeSection = btn.dataset.homeSec;
+        renderHomeScreen();
+      });
+    });
+
+    // Courtyard tools: add custom vocabulary and tagged notebook notes.
+    $("libModeDrillBtn").addEventListener("click", () => {
+      state.libraryMode = "drill";
+      renderHomeScreen();
+    });
+
+    $("libModeCheckBtn").addEventListener("click", () => {
+      state.libraryMode = "check";
+      renderHomeScreen();
+    });
+
+    $("libShuffleBtn").addEventListener("click", () => {
+      const chosenCh = CHAPTERS[state.libraryChapterIdx] || CHAPTERS[0];
+      const chapterWords = chosenCh.vocabIds.map((id) => getVocab(id)).filter(Boolean);
+      if (!state.libraryShuffleOrders || typeof state.libraryShuffleOrders !== "object" || Array.isArray(state.libraryShuffleOrders)) {
+        state.libraryShuffleOrders = {};
+      }
+      state.libraryShuffleOrders[chosenCh.id] = {
+        drill: shuffleIndices(chosenCh.studySets.read.length),
+        mastery: shuffleIndices(chapterWords.length)
+      };
+      state.drillStep = 0;
+      if (!state.libraryOptionOrders || typeof state.libraryOptionOrders !== "object" || Array.isArray(state.libraryOptionOrders)) {
+        state.libraryOptionOrders = {};
+      }
+      delete state.libraryOptionOrders[chosenCh.id];
+      if (state.libraryAnswerByChapter && typeof state.libraryAnswerByChapter === "object") {
+        delete state.libraryAnswerByChapter[chosenCh.id];
+      }
+      save();
+      renderHomeScreen();
+    });
+
+    $("libOrderBtn").addEventListener("click", () => {
+      const chosenCh = CHAPTERS[state.libraryChapterIdx] || CHAPTERS[0];
+      if (state.libraryShuffleOrders && typeof state.libraryShuffleOrders === "object") {
+        delete state.libraryShuffleOrders[chosenCh.id];
+      }
+      state.drillStep = 0;
+      if (state.libraryOptionOrders && typeof state.libraryOptionOrders === "object") {
+        delete state.libraryOptionOrders[chosenCh.id];
+      }
+      if (state.libraryAnswerByChapter && typeof state.libraryAnswerByChapter === "object") {
+        delete state.libraryAnswerByChapter[chosenCh.id];
+      }
+      save();
+      renderHomeScreen();
+    });
+
+    document.querySelectorAll("#groupModeRow .group-mode-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.pharmacyGroupMode = btn.dataset.mode;
+        state.pharmacyFilter = "All";
+        renderPharmacyScreen();
+      });
+    });
+
+    document.querySelectorAll("#masteryFilterRow .filter-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.pharmacyMasteryFilter = btn.dataset.mastery;
+        renderPharmacyScreen();
+      });
+    });
+
+    $("customVocabForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const zh = $("customZhInput").value.trim();
+      const py = $("customPyInput").value.trim();
+      const en = $("customEnInput").value.trim();
+      const topic = $("customTopicSelect").value;
+      if (!zh || !py || !en) return;
+
+      const houseLabel = `${state.personName}'s Courtyard House`;
+      const id = `custom_${getPlayerKey(state.personName)}_${Date.now()}`;
+      state.customVocab.push({
+        id,
+        source: "home",
+        chapter: houseLabel,
+        ownerName: state.personName,
+        topic,
+        zh,
+        py,
+        en,
+        story: `Added by ${state.personName} in ${houseLabel}.`
+      });
+      state.studiedIds.push(id);
+      $("customZhInput").value = "";
+      $("customPyInput").value = "";
+      $("customEnInput").value = "";
+      save();
+      renderAll();
+    });
+
+    $("addTaggedNoteBtn").addEventListener("click", () => {
+      const text = $("noteTextInput").value.trim();
+      const tag = $("noteTagSelect").value;
+      if (!text) return;
+      state.taggedNotes.unshift({ text, tag });
+      $("noteTextInput").value = "";
+      save();
+      renderHomeScreen();
+    });
+
+    $("homeFlipBtn").addEventListener("click", () => {
+      state.homeReviewFlipped = !state.homeReviewFlipped;
+      renderHomeScreen();
+    });
+
+    $("homeAudioBtn").addEventListener("click", () => {
+      const pool = getReviewPool();
+      if (pool.length > 0) speakMandarin(pool[state.homeReviewIdx % pool.length].zh, $("homeAudioBtn"));
+    });
+
+    $("homeReviewAgainBtn").addEventListener("click", () => {
+      const pool = getReviewPool();
+      if (pool.length === 0) return;
+      const item = pool[state.homeReviewIdx % pool.length];
+      state.masteredIds = state.masteredIds.filter((id) => id !== item.id);
+      state.homeReviewIdx += 1;
+      state.homeReviewFlipped = false;
+      save();
+      renderAll();
+    });
+
+    $("homeMasterBtn").addEventListener("click", () => {
+      const pool = getReviewPool();
+      if (pool.length === 0) return;
+      const item = pool[state.homeReviewIdx % pool.length];
+      if (!state.masteredIds.includes(item.id)) state.masteredIds.push(item.id);
+      state.homeReviewIdx += 1;
+      state.homeReviewFlipped = false;
+      save();
+      renderAll();
+    });
+
+    $("homeNextReviewBtn").addEventListener("click", () => {
+      state.homeReviewIdx += 1;
+      state.homeReviewFlipped = false;
+      renderHomeScreen();
+    });
+
+    $("teaReviewFlipBtn").addEventListener("click", () => {
+      state.teaReviewFlipped = !state.teaReviewFlipped;
+      renderHomeScreen();
+    });
+
+    $("teaReviewAudioBtn").addEventListener("click", () => {
+      const pool = getTeaReviewPool();
+      if (pool.length > 0) speakMandarin(pool[state.teaReviewIdx % pool.length].zh, $("teaReviewAudioBtn"));
+    });
+
+    $("teaReviewAgainBtn").addEventListener("click", () => {
+      const pool = getTeaReviewPool();
+      if (pool.length === 0) return;
+      const item = pool[state.teaReviewIdx % pool.length];
+      state.masteredIds = state.masteredIds.filter((id) => id !== item.id);
+      state.teaReviewIdx += 1;
+      state.teaReviewFlipped = false;
+      save();
+      renderHomeScreen();
+    });
+
+    $("teaReviewMasterBtn").addEventListener("click", () => {
+      const pool = getTeaReviewPool();
+      if (pool.length === 0) return;
+      const item = pool[state.teaReviewIdx % pool.length];
+      if (!state.masteredIds.includes(item.id)) state.masteredIds.push(item.id);
+      state.teaReviewIdx += 1;
+      state.teaReviewFlipped = false;
+      save();
+      renderHomeScreen();
+    });
+
+    $("teaReviewNextBtn").addEventListener("click", () => {
+      state.teaReviewIdx += 1;
+      state.teaReviewFlipped = false;
+      renderHomeScreen();
+    });
+
+    // Chapter completion: award a treat and unlock the next chapter when all steps are done.
+    $("completeChapterBtn").addEventListener("click", () => {
+      const ch = getChapter();
+      if (!getChapterReadiness(ch).readyForTreat) return;
+
+      playSuccessSound();
+
+      if (!state.completedChapters.includes(ch.id)) {
+        state.completedChapters.push(ch.id);
+        state.level += 1;
+      }
+      if (!state.collectedTreats.includes(ch.treatId)) {
+        state.collectedTreats.push(ch.treatId);
+      }
+      if (!state.collectedWisdom.some((w) => w.id === ch.id)) {
+        state.collectedWisdom.unshift({
+          id: ch.id,
+          chapterKicker: ch.kicker,
+          title: ch.wisdom.title,
+          story: ch.wisdom.story,
+          fact: ch.wisdom.fact
+        });
+        state.selectedTempleScrollId = ch.id;
+      }
+
+      const treat = getTreat(ch.treatId);
+      $("dragonModalHeading").textContent = "🐉 Dragon of Wisdom · Chapter Complete";
+      $("dragonChapterTag").textContent = `${ch.kicker} · Wisdom Praised & Treat Earned`;
+      $("dragonTitle").textContent = `Well walked, ${state.personName} and ${state.critterName}.`;
+      $("dragonMessage").textContent = `${ch.wisdom.story || ch.wisdom.fact} Take this treat to strengthen your steps onward toward the next destination.`;
+
+      $("dragonTreatRewardBox").classList.remove("hidden");
+      $("dragonTreatImg").src = treat.img;
+      $("dragonTreatImg").alt = treat.en;
+      $("dragonTreatTitle").textContent = `${treat.zh} · ${treat.en} (${treat.py})`;
+      $("dragonTreatNote").textContent = treat.treat_back_note || "";
+
+      $("closeDragonBtn").textContent = state.chapterIdx < CHAPTERS.length - 1
+        ? "Accept Treat & Ride to Next Chapter"
+        : "Accept Treat & Finish Journey";
+      $("closeDragonBtn").dataset.mode = "complete_chapter";
+      $("dragonModal").classList.add("open");
+      save();
+    });
+
+    $("closeDragonBtn").addEventListener("click", () => {
+      const mode = $("closeDragonBtn").dataset.mode;
+      $("dragonModal").classList.remove("open");
+
+      if (mode === "complete_chapter" && state.chapterIdx < CHAPTERS.length - 1) {
+        state.chapterIdx += 1;
+        state.beatIdx = 0;
+        state.vocabCardIdx = 0;
+        state.vocabFlipped = false;
+        state.grammarCardIdx = 0;
+        state.grammarFlipped = false;
+        state.expandedDeck = null;
+        state.showWriteSolution = false;
+        state.showSpeakPhrase = false;
+        $("writeAnswerInput").value = "";
+      }
+      save();
+      renderAll();
+      if (mode === "complete_chapter") scrollToTop();
+    });
+
+    // Display preferences and pantry: toggle Pinyin/English and open the treat collection.
+    $("togglePinyinBtn").addEventListener("click", () => {
+      state.showPinyin = !state.showPinyin;
+      save();
+      renderAll();
+    });
+
+    $("toggleEnglishBtn").addEventListener("click", () => {
+      state.showEnglish = !state.showEnglish;
+      save();
+      renderAll();
+    });
+
+    $("openPantryBtn").addEventListener("click", () => $("pantryModal").classList.add("open"));
+    $("closePantryBtn").addEventListener("click", () => $("pantryModal").classList.remove("open"));
+    $("pantryModal").addEventListener("click", (e) => {
+      if (e.target === $("pantryModal")) $("pantryModal").classList.remove("open");
+    });
+    $("closePorkFlossBtn").addEventListener("click", () => $("porkFlossModal").classList.remove("open"));
+    $("porkFlossModal").addEventListener("click", (e) => {
+      if (e.target === $("porkFlossModal")) $("porkFlossModal").classList.remove("open");
+    });
+
+    // Startup: restore saved progress, sync the interface, and load CSV curriculum data.
+    if (!SUPABASE_CONFIGURED) {
+      setSyncStatus("Cloud sync is not configured; progress will be saved only on this device.");
+    } else if (supabaseInitError) {
+      setSyncStatus("Supabase could not start. Progress will be saved only on this device.", true);
+    } else if (!supabaseClient) {
+      setSyncStatus("Supabase's browser library did not load. Progress will be saved only on this device.", true);
+    } else {
+      setSyncStatus("Choose a critter to load its shared cloud progress.");
+    }
+    load();
+    syncAuthAndViews();
+    syncToggleButtons();
+    syncMusic();
+    loadCurriculumFromCSV().then(() => {
+      renderAll();
+      syncMusic();
+    });
+  </script>
+</body>
+</html>
