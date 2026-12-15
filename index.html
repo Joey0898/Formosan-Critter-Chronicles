@@ -230,6 +230,32 @@
       gap: 0.75rem;
     }
 
+    .brand-heading-row { display: flex; align-items: center; gap: 0.45rem; }
+    .topbar-toggle-btn {
+      background: transparent;
+      color: #f8eed8;
+      border: 1px solid rgba(235, 206, 152, 0.35);
+      border-radius: 50%;
+      width: 1.65rem;
+      height: 1.65rem;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      font-weight: 700;
+      line-height: 1;
+      cursor: pointer;
+      flex: 0 0 auto;
+    }
+
+    .topbar-toggle-btn:hover { background: rgba(255, 250, 240, 0.1); }
+    .topbar-controls { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 0.75rem; }
+    .topbar.collapsed #topbarControls,
+    .topbar.collapsed #topbarContent,
+    .topbar.collapsed .brand-sub,
+    .topbar.collapsed #appSyncStatus { display: none; }
+
     .brand-title {
       font-family: Georgia, "Times New Roman", serif;
       font-size: 1.22rem;
@@ -566,6 +592,94 @@
       background: var(--accent-forest);
       color: #fff;
       border-color: var(--accent-forest);
+    }
+
+    .study-btn.selected {
+      background: var(--accent-forest);
+      color: #fff;
+      border-color: var(--accent-forest);
+    }
+
+    .home-review-filter-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin: 0.35rem 0 0.55rem;
+    }
+
+    .home-review-filter-hint {
+      margin: 0 0 0.55rem;
+      color: var(--ink-secondary);
+      font-size: 0.78rem;
+    }
+
+    .home-review-scope-filters { display: grid; gap: 0.15rem; }
+    .home-review-scope-btn { padding: 0.28rem 0.55rem; font-size: 0.76rem; border-radius: 999px; }
+
+    .home-review-fullscreen {
+      position: fixed !important;
+      inset: 0;
+      z-index: 60;
+      width: auto;
+      height: 100vh;
+      max-height: 100vh;
+      overflow-y: auto;
+      border-radius: 0;
+      box-sizing: border-box;
+      padding: clamp(0.75rem, 2vw, 1.5rem);
+    }
+
+    .home-review-fullscreen #homeReviewStage {
+      flex: 1 0 auto;
+      min-height: 30vh !important;
+    }
+
+    .home-own-vocab-column {
+      display: flex;
+      flex-direction: column;
+      gap: 0.8rem;
+    }
+
+    .own-vocab-manager {
+      background: var(--bg-scroll);
+      border: 1.5px solid #c9b086;
+      border-radius: var(--radius-md);
+      padding: 0.85rem 1rem;
+    }
+
+    .own-vocab-manager summary {
+      color: var(--accent-forest);
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .own-vocab-list {
+      display: grid;
+      gap: 0.5rem;
+      margin-top: 0.7rem;
+    }
+
+    .own-vocab-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.55rem 0.65rem;
+      border: 1px solid #e1d0b1;
+      border-radius: 8px;
+      background: #fffdf7;
+    }
+
+    .own-vocab-delete-btn {
+      flex: 0 0 auto;
+      padding: 0.3rem 0.55rem;
+      color: #7d332c;
+      background: #f8e6e1;
+      border: 1px solid #d5a39a;
+      border-radius: 7px;
+      font-weight: 700;
+      cursor: pointer;
     }
 
     .exercise-box {
@@ -1118,47 +1232,53 @@
     <header class="topbar">
       <div class="topbar-inner">
         <div>
-          <span class="brand-title">Formosan Critter Chronicles</span>
+          <div class="brand-heading-row">
+            <span class="brand-title">Formosan Critter Chronicles</span>
+            <button type="button" class="topbar-toggle-btn" id="toggleTopbarBtn" aria-label="Hide controls" title="Hide controls" aria-expanded="true" aria-controls="topbarControls topbarContent">⌃</button>
+          </div>
           <span class="brand-sub" id="statusLine">Level 1 · Joey · Marten</span>
           <div id="appSyncStatus" role="status" aria-live="polite" style="font-size: 0.68rem; color: #ebd3a6;"></div>
         </div>
 
-        <nav class="nav-pills" id="mainNav">
-          <button type="button" class="nav-pill" id="homeNavBtn" data-view="home">Joey's Courtyard House</button>
-          <button type="button" class="nav-pill" data-view="pharmacy">Pharmacy</button>
-          <button type="button" class="nav-pill" data-view="temple">Temple</button>
-        </nav>
+        <div class="topbar-controls" id="topbarControls">
+          <nav class="nav-pills" id="mainNav">
+            <button type="button" class="nav-pill" id="homeNavBtn" data-view="home">Joey's Courtyard House</button>
+            <button type="button" class="nav-pill" data-view="pharmacy">Pharmacy</button>
+            <button type="button" class="nav-pill" data-view="temple">Temple</button>
+          </nav>
 
-        <div class="top-actions">
-          <button type="button" class="chip-btn music-on" id="toggleMusicBtn">🎵 Music: On</button>
-          <label class="volume-pill" for="musicVolumeSlider">
-            <span>Vol</span>
-            <input type="range" id="musicVolumeSlider" min="0" max="100" step="5" value="50" />
-            <span id="musicVolumeLabel">50%</span>
-          </label>
-          <button type="button" class="chip-btn toggle-active" id="togglePinyinBtn">Pinyin: On</button>
-          <button type="button" class="chip-btn toggle-active" id="toggleEnglishBtn">English: On</button>
-          <button type="button" class="chip-btn" id="openPantryBtn">
-            Treats <span class="badge-num" id="treatsBadge">0/8</span>
-          </button>
-          <button type="button" class="chip-btn" id="switchPlayerBtn">Switch</button>
-        </div>
-      </div>
-
-      <div class="topbar-inner" style="padding-top: 0.25rem; padding-bottom: 0.45rem;">
-        <div class="nav-pills" id="chapterTabs"></div>
-      </div>
-
-      <div class="progress-wrap">
-        <div class="progress-labels">
-          <span id="chapterProgressText">Chapter Readiness: 0%</span>
-          <span id="overallProgressText">Story Progress: 0/8 Chapters</span>
-        </div>
-        <div class="progress-bar-row">
-          <div class="progress-bar-bg">
-            <div class="progress-bar-fill" id="progressBarFill"></div>
+          <div class="top-actions">
+            <button type="button" class="chip-btn music-on" id="toggleMusicBtn">🎵 Music: On</button>
+            <label class="volume-pill" for="musicVolumeSlider">
+              <span>Vol</span>
+              <input type="range" id="musicVolumeSlider" min="0" max="100" step="5" value="50" />
+              <span id="musicVolumeLabel">50%</span>
+            </label>
+            <button type="button" class="chip-btn toggle-active" id="togglePinyinBtn">Pinyin: On</button>
+            <button type="button" class="chip-btn toggle-active" id="toggleEnglishBtn">English: On</button>
+            <button type="button" class="chip-btn" id="openPantryBtn">
+              Treats <span class="badge-num" id="treatsBadge">0/8</span>
+            </button>
+            <button type="button" class="chip-btn" id="switchPlayerBtn">Switch</button>
           </div>
-          <div class="answer-streak" id="answerStreak" aria-live="polite">No graded answers yet</div>
+        </div>
+      </div>
+
+      <div id="topbarContent">
+        <div class="topbar-inner" style="padding-top: 0.25rem; padding-bottom: 0.45rem;">
+          <div class="nav-pills" id="chapterTabs"></div>
+        </div>
+        <div class="progress-wrap">
+          <div class="progress-labels">
+            <span id="chapterProgressText">Chapter Readiness: 0%</span>
+            <span id="overallProgressText">Story Progress: 0/8 Chapters</span>
+          </div>
+          <div class="progress-bar-row">
+            <div class="progress-bar-bg">
+              <div class="progress-bar-fill" id="progressBarFill"></div>
+            </div>
+            <div class="answer-streak" id="answerStreak" aria-live="polite">No graded answers yet</div>
+          </div>
         </div>
       </div>
     </header>
@@ -1195,7 +1315,7 @@
             <button type="button" class="secondary-btn" id="prevVocabBtn">Prev</button>
             <button type="button" class="secondary-btn" id="flipVocabBtn">Flip Card</button>
             <button type="button" class="audio-btn" id="vocabAudioBtn" aria-pressed="false">🔊 Listen</button>
-            <button type="button" class="study-btn" id="vocabStudyBtn">Mark Studied</button>
+            <button type="button" class="study-btn" id="vocabStudyBtn" aria-pressed="false">Mark Studied</button>
             <button type="button" class="secondary-btn" id="nextVocabBtn">Next</button>
           </div>
 
@@ -1218,7 +1338,7 @@
             <button type="button" class="secondary-btn" id="prevGrammarBtn">Prev</button>
             <button type="button" class="secondary-btn" id="flipGrammarBtn">Flip Card</button>
             <button type="button" class="audio-btn" id="grammarAudioBtn" aria-pressed="false">🔊 Listen</button>
-            <button type="button" class="study-btn" id="grammarStudyBtn">Mark Studied</button>
+            <button type="button" class="study-btn" id="grammarStudyBtn" aria-pressed="false">Mark Studied</button>
             <button type="button" class="secondary-btn" id="nextGrammarBtn">Next</button>
           </div>
 
@@ -1458,35 +1578,54 @@
         </div>
 
         <div id="homeSecVocab" class="two-col">
-          <form class="flashcard-stage" id="customVocabForm" style="text-align: left; min-height: auto; gap: 0.55rem;">
-            <strong style="color: var(--accent-forest);">Add Own Vocabulary</strong>
-            <input class="field-input" id="customZhInput" type="text" placeholder="Traditional Chinese (e.g., 紅磚)" required />
-            <input class="field-input" id="customPyInput" type="text" placeholder="Pinyin (e.g., hóngzhuān)" required />
-            <input class="field-input" id="customEnInput" type="text" placeholder="English (e.g., Red Brick)" required />
-            <select class="field-select" id="customTopicSelect">
-              <option value="Greetings & Names">Greetings &amp; Names</option>
-              <option value="Family & Origins">Family &amp; Origins</option>
-              <option value="Food, Drink & Preferences">Food, Drink &amp; Preferences</option>
-              <option value="Location, Time & Daily Life">Location, Time &amp; Daily Life</option>
-              <option value="Numbers, Dates & Invitations">Numbers, Dates &amp; Invitations</option>
-              <option value="Shopping, Prices & Wellness">Shopping, Prices &amp; Wellness</option>
-              <option value="Random Shit">Random Shit</option>
+          <div class="home-own-vocab-column">
+            <form class="flashcard-stage" id="customVocabForm" style="text-align: left; min-height: auto; gap: 0.55rem;">
+              <strong style="color: var(--accent-forest);">Add Own Vocabulary</strong>
+              <input class="field-input" id="customZhInput" type="text" placeholder="Traditional Chinese (e.g., 紅磚)" required />
+              <input class="field-input" id="customPyInput" type="text" placeholder="Pinyin (e.g., hóngzhuān)" required />
+              <input class="field-input" id="customEnInput" type="text" placeholder="English (e.g., Red Brick)" required />
+              <select class="field-select" id="customTopicSelect">
+                <option value="Greetings & Names">Greetings &amp; Names</option>
+                <option value="Family & Origins">Family &amp; Origins</option>
+                <option value="Food, Drink & Preferences">Food, Drink &amp; Preferences</option>
+                <option value="Location, Time & Daily Life">Location, Time &amp; Daily Life</option>
+                <option value="Numbers, Dates & Invitations">Numbers, Dates &amp; Invitations</option>
+                <option value="Shopping, Prices & Wellness">Shopping, Prices &amp; Wellness</option>
+                <option value="Random Shit">Random Shit</option>
+              </select>
+              <button class="primary-btn" type="submit">Add to Own Vocabulary</button>
+            </form>
+            <details class="own-vocab-manager" id="ownVocabManager">
+              <summary>Your added vocabulary (<span id="ownVocabCount">0</span>)</summary>
+              <div class="own-vocab-list" id="ownVocabList"></div>
+            </details>
+          </div>
 
-            </select>
-            <button class="primary-btn" type="submit">Add to Own Vocabulary</button>
-          </form>
-
-          <div class="flashcard-stage" style="text-align: left; min-height: auto; justify-content: flex-start;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.6rem;">
+          <div class="flashcard-stage" id="homeReviewDeckPanel" style="text-align: left; min-height: auto; justify-content: flex-start;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.6rem;">
               <strong style="color: var(--accent-indigo);">Home Review Deck</strong>
-              <span style="font-size: 0.82rem; color: var(--ink-secondary);" id="homeReviewCount">0 cards</span>
+              <div style="display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 0.5rem;">
+                <span style="font-size: 0.82rem; color: var(--ink-secondary);" id="homeReviewCount">0 cards</span>
+                <button type="button" class="secondary-btn hidden" id="homeReviewClearFiltersBtn">Clear filters</button>
+                <button type="button" class="secondary-btn" id="homeReviewFullscreenBtn" aria-label="Expand Home Review deck to full screen" aria-pressed="false">Full screen</button>
+              </div>
             </div>
+            <div class="home-review-filter-row" role="group" aria-label="Filter Home Review cards by status">
+              <span style="font-size: 0.8rem; font-weight: 700; color: var(--ink-secondary);">Review:</span>
+              <button type="button" class="study-btn" id="homeReviewNeedsFilterBtn" aria-pressed="false">Needs Review</button>
+              <button type="button" class="study-btn" id="homeReviewMasteredFilterBtn" aria-pressed="false">Mastered</button>
+            </div>
+            <div class="home-review-scope-filters">
+              <div class="home-review-filter-row" id="homeReviewChapterFilters" role="group" aria-label="Filter Home Review cards by chapter"></div>
+              <div class="home-review-filter-row" id="homeReviewTopicFilters" role="group" aria-label="Filter Home Review cards by topic"></div>
+              <div class="home-review-filter-row" id="homeReviewSourceFilters" role="group" aria-label="Filter Home Review cards by source"></div>
+            </div>
+            <p class="home-review-filter-hint">Select one or more chapters or topics to narrow the deck. Own Vocabulary shows only words you added. Unselected groups include all; clear all filters to review everything.</p>
             <div class="flashcard-stage" id="homeReviewStage" style="min-height: 195px; background: #fffdf7;"></div>
             <div class="flashcard-controls">
               <button type="button" class="secondary-btn" id="homeFlipBtn">Flip</button>
               <button type="button" class="audio-btn" id="homeAudioBtn" aria-pressed="false">🔊 Listen</button>
-              <button type="button" class="study-btn" id="homeReviewAgainBtn">Needs Review</button>
-              <button type="button" class="study-btn studied" id="homeMasterBtn">Mastered ✓</button>
+              <button type="button" class="secondary-btn" id="homeReviewStatusBtn">Mark as Mastered</button>
               <button type="button" class="secondary-btn" id="homeNextReviewBtn">Next</button>
             </div>
           </div>
@@ -2286,6 +2425,10 @@
       pharmacyGroupMode: "topic",
       pharmacyMasteryFilter: "all",
       pharmacyFilter: "All",
+      homeReviewStatusFilter: [],
+      homeReviewChapterFilter: [],
+      homeReviewTopicFilter: [],
+      homeReviewOwnVocabularyOnly: false,
       homeReviewIdx: 0,
       homeReviewFlipped: false,
       showWriteSolution: false,
@@ -2303,9 +2446,21 @@
 
     // This display preference resets when the page is reloaded and is not saved with study progress.
     let practiceOpen = false;
+    let homeReviewFullscreen = false;
 
     // General utilities: element lookup, page scrolling, saving/loading, and text-to-speech.
     const $ = (id) => document.getElementById(id);
+
+    function setHomeReviewFullscreen(expanded) {
+      homeReviewFullscreen = expanded;
+      const panel = $("homeReviewDeckPanel");
+      const button = $("homeReviewFullscreenBtn");
+      if (!panel || !button) return;
+      panel.classList.toggle("home-review-fullscreen", expanded);
+      button.textContent = expanded ? "Exit full screen" : "Full screen";
+      button.setAttribute("aria-label", expanded ? "Exit full screen Home Review deck" : "Expand Home Review deck to full screen");
+      button.setAttribute("aria-pressed", String(expanded));
+    }
 
     function cloneJson(value) {
       return JSON.parse(JSON.stringify(value));
@@ -2382,6 +2537,15 @@
           text: typeof note.text === "string" ? note.text : "",
           tag: typeof note.tag === "string" ? note.tag : ""
         }));
+      normalized.homeReviewStatusFilter = [...new Set(
+        normalized.homeReviewStatusFilter.filter((status) => status === "review" || status === "mastered")
+      )];
+      normalized.homeReviewChapterFilter = [...new Set(
+        normalized.homeReviewChapterFilter.filter((chapterId) => typeof chapterId === "string")
+      )];
+      normalized.homeReviewTopicFilter = [...new Set(
+        normalized.homeReviewTopicFilter.filter((topic) => typeof topic === "string")
+      )];
       ["studiedIds", "masteredIds", "completedChapters", "collectedTreats", "midScrollPromptedChapters"]
         .forEach((key) => {
           normalized[key] = normalized[key].filter((value) => typeof value === "string");
@@ -2518,7 +2682,35 @@
       return snapshot ? writeRemotePlayerState(playerKey, snapshot) : Promise.resolve();
     }
 
+    function resetRevisionLibrary() {
+      state.libraryChapterIdx = 0;
+      state.libraryMode = "drill";
+      state.libraryShuffleOrders = {};
+      state.libraryOptionOrders = {};
+      state.libraryAnswerByChapter = {};
+      state.drillScore = 0;
+      state.drillStep = 0;
+    }
+
+    function setActiveView(view) {
+      const leavingRevisionLibrary = state.activeView === "home" &&
+        state.homeSection === "library" && view !== "home";
+      if (leavingRevisionLibrary) resetRevisionLibrary();
+      if (view !== "home") setHomeReviewFullscreen(false);
+      state.activeView = view;
+      if (leavingRevisionLibrary) save();
+    }
+
+    function setHomeSection(section) {
+      const leavingRevisionLibrary = state.homeSection === "library" && section !== "library";
+      if (leavingRevisionLibrary) resetRevisionLibrary();
+      if (section !== "vocab") setHomeReviewFullscreen(false);
+      state.homeSection = section;
+      if (leavingRevisionLibrary) save();
+    }
+
     function applyPlayerState(savedState, person, critter, companionSrc) {
+      setHomeReviewFullscreen(false);
       Object.keys(state).forEach((key) => delete state[key]);
       Object.assign(state, cloneJson(DEFAULT_STATE), savedState || {});
       state.personName = person;
@@ -2530,6 +2722,7 @@
       state.practiceFullscreen = false;
       state.showWriteSolution = false;
       state.showSpeakPhrase = false;
+      resetRevisionLibrary();
     }
 
     async function loadInvitedGuestVocab() {
@@ -2923,7 +3116,7 @@
           state.expandedDeck = null;
           state.showWriteSolution = false;
           state.showSpeakPhrase = false;
-          state.activeView = "chapter";
+          setActiveView("chapter");
           save();
           renderAll();
           scrollToTop();
@@ -3026,6 +3219,7 @@
       const btn = $("vocabStudyBtn");
       btn.textContent = isStudied ? "Studied ✓" : "Mark Studied";
       btn.classList.toggle("studied", isStudied);
+      btn.setAttribute("aria-pressed", String(isStudied));
 
       $("vocabCardCounter").textContent = `Vocab Card ${idx + 1} of ${total}`;
       $("vocabStudiedCounter").textContent = `Studied: ${studiedCount}/${total}`;
@@ -3058,6 +3252,7 @@
       const btn = $("grammarStudyBtn");
       btn.textContent = isStudied ? "Studied ✓" : "Mark Studied";
       btn.classList.toggle("studied", isStudied);
+      btn.setAttribute("aria-pressed", String(isStudied));
 
       $("grammarCardCounter").textContent = `Grammar Card ${idx + 1} of ${total}`;
       $("grammarStudiedCounter").textContent = `Studied: ${studiedCount}/${total}`;
@@ -3428,7 +3623,7 @@
       }
     }
 
-    function getReviewPool() {
+    function getHomeReviewBasePool() {
       const availableCustomVocab = getAvailableCustomVocab();
       const customIds = new Set([...state.customVocab, ...invitedGuestVocab].map((item) => item.id));
       const poolIds = [...new Set([
@@ -3436,6 +3631,32 @@
         ...availableCustomVocab.map((item) => item.id)
       ])];
       return poolIds.map((id) => getVocab(id)).filter(Boolean);
+    }
+
+    function getReviewPool() {
+      let pool = getHomeReviewBasePool();
+      const selectedStatuses = state.homeReviewStatusFilter;
+      if (selectedStatuses.length > 0) {
+        pool = pool.filter((item) => {
+          const isMastered = state.masteredIds.includes(item.id);
+          return (selectedStatuses.includes("mastered") && isMastered) ||
+            (selectedStatuses.includes("review") && !isMastered);
+        });
+      }
+
+      if (state.homeReviewChapterFilter.length > 0) {
+        pool = pool.filter((item) => item.source !== "home" &&
+          state.homeReviewChapterFilter.some((chapterId) => sameChapter(item.chapter, chapterId)));
+      }
+      if (state.homeReviewTopicFilter.length > 0) {
+        pool = pool.filter((item) => state.homeReviewTopicFilter.includes(item.topic));
+      }
+      if (state.homeReviewOwnVocabularyOnly) {
+        pool = pool.filter((item) =>
+          item.source === "home" && getCustomVocabOwnerName(item) === state.personName
+        );
+      }
+      return pool;
     }
 
     function getTeaReviewPool() {
@@ -3576,6 +3797,128 @@
       `;
     }
 
+    function renderHomeReviewScopeFilters() {
+      const chapterRow = $("homeReviewChapterFilters");
+      const topicRow = $("homeReviewTopicFilters");
+      const sourceRow = $("homeReviewSourceFilters");
+      [chapterRow, topicRow, sourceRow].forEach((row) => { row.innerHTML = ""; });
+
+      const appendLabel = (row, label) => {
+        const text = document.createElement("span");
+        text.style.cssText = "font-size:0.8rem;font-weight:700;color:var(--ink-secondary);";
+        text.textContent = label;
+        row.appendChild(text);
+      };
+      const appendFilterButton = (row, label, filterValue, selected, onClick) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = `study-btn home-review-scope-btn ${selected ? "selected" : ""}`;
+        button.textContent = label;
+        button.dataset.filterValue = filterValue;
+        button.setAttribute("aria-pressed", String(selected));
+        button.addEventListener("click", onClick);
+        row.appendChild(button);
+      };
+
+      appendLabel(chapterRow, "Chapters:");
+      CHAPTERS.forEach((chapter) => {
+        appendFilterButton(
+          chapterRow,
+          chapter.tab,
+          chapter.id,
+          state.homeReviewChapterFilter.includes(chapter.id),
+          () => toggleHomeReviewScopeFilter("chapter", chapter.id)
+        );
+      });
+
+      const customTopics = getAvailableCustomVocab().map((item) => item.topic);
+      const topics = [...new Set([
+        ...TOPICS.filter((topic) => topic && topic !== "All"),
+        ...customTopics.filter(Boolean)
+      ])];
+      appendLabel(topicRow, "Topics:");
+      topics.forEach((topic) => {
+        appendFilterButton(
+          topicRow,
+          topic,
+          topic,
+          state.homeReviewTopicFilter.includes(topic),
+          () => toggleHomeReviewScopeFilter("topic", topic)
+        );
+      });
+
+      appendLabel(sourceRow, "Source:");
+      appendFilterButton(
+        sourceRow,
+        "Own Vocabulary",
+        "own",
+        state.homeReviewOwnVocabularyOnly,
+        toggleHomeReviewOwnVocabulary
+      );
+    }
+
+    function getOwnCustomVocab() {
+      return state.customVocab.filter((item) =>
+        item && item.source === "home" && getCustomVocabOwnerName(item) === state.personName
+      );
+    }
+
+    function renderOwnVocabManager() {
+      const vocab = getOwnCustomVocab();
+      const list = $("ownVocabList");
+      $("ownVocabCount").textContent = String(vocab.length);
+      list.innerHTML = "";
+
+      if (vocab.length === 0) {
+        const emptyMessage = document.createElement("span");
+        emptyMessage.style.color = "var(--ink-secondary)";
+        emptyMessage.textContent = "You have not added any vocabulary yet.";
+        list.appendChild(emptyMessage);
+        return;
+      }
+
+      vocab.forEach((item) => {
+        const row = document.createElement("div");
+        row.className = "own-vocab-row";
+        const description = document.createElement("div");
+        const word = document.createElement("strong");
+        word.textContent = `${item.zh} · ${item.py}`;
+        const translation = document.createElement("div");
+        translation.style.cssText = "font-size:0.82rem;color:var(--ink-secondary);";
+        translation.textContent = `${item.en}${item.topic ? ` · ${item.topic}` : ""}`;
+        description.append(word, translation);
+
+        const deleteButton = document.createElement("button");
+        deleteButton.type = "button";
+        deleteButton.className = "own-vocab-delete-btn";
+        deleteButton.textContent = "Delete";
+        deleteButton.setAttribute("aria-label", `Delete ${item.en} from your own vocabulary`);
+        deleteButton.addEventListener("click", () => deleteOwnCustomVocab(item.id));
+        row.append(description, deleteButton);
+        list.appendChild(row);
+      });
+    }
+
+    function deleteOwnCustomVocab(vocabId) {
+      const item = state.customVocab.find((vocabItem) =>
+        vocabItem.id === vocabId && vocabItem.source === "home" &&
+        getCustomVocabOwnerName(vocabItem) === state.personName
+      );
+      if (!item) return;
+      if (!window.confirm(`Delete "${item.zh}" from ${state.personName}'s own vocabulary?`)) return;
+
+      state.customVocab = state.customVocab.filter((vocabItem) =>
+        vocabItem.id !== vocabId || vocabItem.source !== "home" ||
+        getCustomVocabOwnerName(vocabItem) !== state.personName
+      );
+      state.studiedIds = state.studiedIds.filter((id) => id !== vocabId);
+      state.masteredIds = state.masteredIds.filter((id) => id !== vocabId);
+      state.homeReviewIdx = 0;
+      state.homeReviewFlipped = false;
+      save();
+      renderAll();
+    }
+
     function renderHomeScreen() {
       const houseTitle = `${state.personName}'s Courtyard House`;
       $("homeHeading").textContent = houseTitle;
@@ -3583,6 +3926,8 @@
       $("homeCompanionImg").src = state.companionSrc;
       $("homeCompanionImg").alt = `${state.personName} and ${state.critterName}`;
       $("homeCompanionLabel").textContent = `${state.personName} & ${state.critterName}`;
+      setHomeReviewFullscreen(homeReviewFullscreen);
+      renderOwnVocabManager();
 
       renderTreatShelf();
 
@@ -3595,17 +3940,42 @@
       $("homeSecLibrary").classList.toggle("hidden", state.homeSection !== "library");
       $("homeSecTea").classList.toggle("hidden", state.homeSection !== "tea");
 
+      renderHomeReviewScopeFilters();
+
+      const needsReviewFilterBtn = $("homeReviewNeedsFilterBtn");
+      const masteredFilterBtn = $("homeReviewMasteredFilterBtn");
+      const selectedStatuses = state.homeReviewStatusFilter;
+      needsReviewFilterBtn.classList.toggle("selected", selectedStatuses.includes("review"));
+      masteredFilterBtn.classList.toggle("selected", selectedStatuses.includes("mastered"));
+      needsReviewFilterBtn.setAttribute("aria-pressed", String(selectedStatuses.includes("review")));
+      masteredFilterBtn.setAttribute("aria-pressed", String(selectedStatuses.includes("mastered")));
+
       const pool = getReviewPool();
       $("homeReviewCount").textContent = `${pool.length} card(s)`;
+      const hasAnyReviewFilter = selectedStatuses.length > 0 ||
+        state.homeReviewChapterFilter.length > 0 ||
+        state.homeReviewTopicFilter.length > 0 ||
+        state.homeReviewOwnVocabularyOnly;
+      $("homeReviewClearFiltersBtn").classList.toggle("hidden", !hasAnyReviewFilter);
+      const homeReviewControls = [
+        $("homeFlipBtn"),
+        $("homeAudioBtn"),
+        $("homeReviewStatusBtn"),
+        $("homeNextReviewBtn")
+      ];
+      homeReviewControls.forEach((button) => { button.disabled = pool.length === 0; });
       if (pool.length === 0) {
-        $("homeReviewStage").innerHTML = `<div style="color: var(--ink-secondary);">Study cards or add your own vocabulary to review here.</div>`;
+        $("homeReviewStage").innerHTML = hasAnyReviewFilter
+          ? `<div style="color: var(--ink-secondary);">No cards match these filters. Clear filters or study more matching vocabulary first.</div>`
+          : `<div style="color: var(--ink-secondary);">Study cards or add your own vocabulary to review here.</div>`;
       } else {
         const idx = ((state.homeReviewIdx % pool.length) + pool.length) % pool.length;
         state.homeReviewIdx = idx;
         const item = pool[idx];
         const isMastered = state.masteredIds.includes(item.id);
+        $("homeReviewStatusBtn").textContent = isMastered ? "Move to Needs Review" : "Mark as Mastered";
         $("homeReviewStage").innerHTML = `
-          <span class="status-pill ${isMastered ? "mastered" : "review"}" style="align-self: center;">${isMastered ? "Mastered" : "In Review"}</span>
+          <span class="status-pill ${isMastered ? "mastered" : "review"}" style="align-self: center;">${isMastered ? "Mastered" : "Needs Review"}</span>
           <div class="flashcard-zh">${escapeHtml(item.zh)}</div>
           <div class="flashcard-py ${state.showPinyin ? "" : "hidden"}">${escapeHtml(item.py)}</div>
           <div class="flashcard-en ${state.showEnglish ? "" : "hidden"}">${escapeHtml(item.en)}</div>
@@ -3886,6 +4256,7 @@
 
     $("switchPlayerBtn").addEventListener("click", () => {
       const previousPlayerKey = activePlayerKey;
+      setActiveView("chapter");
       save();
       void flushRemoteSave(previousPlayerKey);
       state.loggedIn = false;
@@ -3899,6 +4270,16 @@
         : "Cloud sync is not configured yet; progress is saved only on this device.");
       syncAuthAndViews();
       scrollToTop();
+    });
+
+    $("toggleTopbarBtn").addEventListener("click", (event) => {
+      const collapsed = $("appShell").querySelector(".topbar").classList.toggle("collapsed");
+      const button = event.currentTarget;
+      const label = collapsed ? "Show controls" : "Hide controls";
+      button.setAttribute("aria-expanded", String(!collapsed));
+      button.setAttribute("aria-label", label);
+      button.title = label;
+      button.textContent = collapsed ? "⌄" : "⌃";
     });
 
     $("toggleMusicBtn").addEventListener("click", () => {
@@ -3917,13 +4298,27 @@
 
     document.querySelectorAll("#mainNav .nav-pill").forEach((btn) => {
       btn.addEventListener("click", () => {
-        state.activeView = btn.dataset.view;
+        setActiveView(btn.dataset.view);
         state.expandedDeck = null;
         save();
         renderAll();
         scrollToTop();
       });
     });
+
+    function toggleFlashcardStudied(id, chapter) {
+      if (!id) return;
+      const isStudied = state.studiedIds.includes(id);
+      if (isStudied) {
+        state.studiedIds = state.studiedIds.filter((studiedId) => studiedId !== id);
+        state.masteredIds = state.masteredIds.filter((masteredId) => masteredId !== id);
+      } else {
+        state.studiedIds.push(id);
+      }
+      save();
+      renderAll();
+      if (!isStudied) checkMidChapterDragonScroll(chapter);
+    }
 
     // Flashcard controls: expand panels and move, flip, listen to, or study cards.
     $("expandVocabBtn").addEventListener("click", () => {
@@ -3974,12 +4369,7 @@
     $("vocabStudyBtn").addEventListener("click", () => {
       const ch = getChapter();
       const id = ch.vocabIds[state.vocabCardIdx];
-      if (id && !state.studiedIds.includes(id)) {
-        state.studiedIds.push(id);
-        save();
-        renderAll();
-        checkMidChapterDragonScroll(ch);
-      }
+      toggleFlashcardStudied(id, ch);
     });
 
     $("prevGrammarBtn").addEventListener("click", () => {
@@ -4007,12 +4397,7 @@
     $("grammarStudyBtn").addEventListener("click", () => {
       const ch = getChapter();
       const id = ch.grammarCards[state.grammarCardIdx].id;
-      if (id && !state.studiedIds.includes(id)) {
-        state.studiedIds.push(id);
-        save();
-        renderAll();
-        checkMidChapterDragonScroll(ch);
-      }
+      toggleFlashcardStudied(id, ch);
     });
 
     // Exercise controls: advance prompts and check writing/speaking answers.
@@ -4119,68 +4504,68 @@
     // View navigation: open lore screens or switch among chapter destinations.
     $("openLoreBtn").addEventListener("click", () => {
       state.loreMode = "chapter";
-      state.activeView = "lore";
+      setActiveView("lore");
       renderAll();
       scrollToTop();
     });
 
     $("openArchLoreBtn").addEventListener("click", () => {
       state.loreMode = "architecture";
-      state.activeView = "lore";
+      setActiveView("lore");
       renderAll();
       scrollToTop();
     });
 
     $("openPharmacyLoreBtn").addEventListener("click", () => {
       state.loreMode = "pharmacy";
-      state.activeView = "lore";
+      setActiveView("lore");
       renderAll();
       scrollToTop();
     });
 
     $("openTempleLoreBtn").addEventListener("click", () => {
       state.loreMode = "temple";
-      state.activeView = "lore";
+      setActiveView("lore");
       renderAll();
       scrollToTop();
     });
 
     $("backFromLoreBtn").addEventListener("click", () => {
-      if (state.loreMode === "architecture") state.activeView = "home";
-      else if (state.loreMode === "pharmacy") state.activeView = "pharmacy";
-      else if (state.loreMode === "temple") state.activeView = "temple";
-      else state.activeView = "chapter";
+      if (state.loreMode === "architecture") setActiveView("home");
+      else if (state.loreMode === "pharmacy") setActiveView("pharmacy");
+      else if (state.loreMode === "temple") setActiveView("temple");
+      else setActiveView("chapter");
       renderAll();
       scrollToTop();
     });
 
     $("openPharmacyBtn").addEventListener("click", () => {
-      state.activeView = "pharmacy";
+      setActiveView("pharmacy");
       renderAll();
       scrollToTop();
     });
 
     $("backFromPharmacyBtn").addEventListener("click", () => {
-      state.activeView = "chapter";
+      setActiveView("chapter");
       renderAll();
       scrollToTop();
     });
 
     $("backFromHomeBtn").addEventListener("click", () => {
-      state.activeView = "chapter";
+      setActiveView("chapter");
       renderAll();
       scrollToTop();
     });
 
     $("backFromTempleBtn").addEventListener("click", () => {
-      state.activeView = "chapter";
+      setActiveView("chapter");
       renderAll();
       scrollToTop();
     });
 
     document.querySelectorAll("#homeSectionButtons button").forEach((btn) => {
       btn.addEventListener("click", () => {
-        state.homeSection = btn.dataset.homeSec;
+        setHomeSection(btn.dataset.homeSec);
         renderHomeScreen();
       });
     });
@@ -4293,28 +4678,90 @@
       renderHomeScreen();
     });
 
+    $("homeReviewFullscreenBtn").addEventListener("click", () => {
+      setHomeReviewFullscreen(!homeReviewFullscreen);
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && homeReviewFullscreen) {
+        setHomeReviewFullscreen(false);
+      }
+    });
+
     $("homeAudioBtn").addEventListener("click", () => {
       const pool = getReviewPool();
       if (pool.length > 0) speakMandarin(pool[state.homeReviewIdx % pool.length].zh, $("homeAudioBtn"));
     });
 
-    $("homeReviewAgainBtn").addEventListener("click", () => {
-      const pool = getReviewPool();
-      if (pool.length === 0) return;
-      const item = pool[state.homeReviewIdx % pool.length];
-      state.masteredIds = state.masteredIds.filter((id) => id !== item.id);
-      state.homeReviewIdx += 1;
+    function toggleHomeReviewStatusFilter(status) {
+      if (state.homeReviewStatusFilter.includes(status)) {
+        state.homeReviewStatusFilter = state.homeReviewStatusFilter.filter((selected) => selected !== status);
+      } else {
+        state.homeReviewStatusFilter.push(status);
+      }
+      state.homeReviewIdx = 0;
       state.homeReviewFlipped = false;
       save();
-      renderAll();
+      renderHomeScreen();
+    }
+
+    function toggleHomeReviewScopeFilter(kind, value) {
+      const filters = kind === "chapter" ? state.homeReviewChapterFilter : state.homeReviewTopicFilter;
+      if (filters.includes(value)) {
+        const remaining = filters.filter((selected) => selected !== value);
+        if (kind === "chapter") state.homeReviewChapterFilter = remaining;
+        else state.homeReviewTopicFilter = remaining;
+      } else {
+        filters.push(value);
+      }
+      state.homeReviewIdx = 0;
+      state.homeReviewFlipped = false;
+      save();
+      renderHomeScreen();
+    }
+
+    function toggleHomeReviewOwnVocabulary() {
+      state.homeReviewOwnVocabularyOnly = !state.homeReviewOwnVocabularyOnly;
+      state.homeReviewIdx = 0;
+      state.homeReviewFlipped = false;
+      save();
+      renderHomeScreen();
+    }
+
+    $("homeReviewClearFiltersBtn").addEventListener("click", () => {
+      state.homeReviewStatusFilter = [];
+      state.homeReviewChapterFilter = [];
+      state.homeReviewTopicFilter = [];
+      state.homeReviewOwnVocabularyOnly = false;
+      state.homeReviewIdx = 0;
+      state.homeReviewFlipped = false;
+      save();
+      renderHomeScreen();
     });
 
-    $("homeMasterBtn").addEventListener("click", () => {
+    $("homeReviewNeedsFilterBtn").addEventListener("click", () => {
+      toggleHomeReviewStatusFilter("review");
+    });
+
+    $("homeReviewMasteredFilterBtn").addEventListener("click", () => {
+      toggleHomeReviewStatusFilter("mastered");
+    });
+
+    $("homeReviewStatusBtn").addEventListener("click", () => {
       const pool = getReviewPool();
       if (pool.length === 0) return;
-      const item = pool[state.homeReviewIdx % pool.length];
-      if (!state.masteredIds.includes(item.id)) state.masteredIds.push(item.id);
-      state.homeReviewIdx += 1;
+      const currentIndex = state.homeReviewIdx % pool.length;
+      const item = pool[currentIndex];
+      const nextItem = pool[(currentIndex + 1) % pool.length];
+      const isMastered = state.masteredIds.includes(item.id);
+      if (isMastered) {
+        state.masteredIds = state.masteredIds.filter((id) => id !== item.id);
+      } else {
+        state.masteredIds.push(item.id);
+      }
+      const updatedPool = getReviewPool();
+      const nextIndex = updatedPool.findIndex((entry) => entry.id === nextItem.id);
+      state.homeReviewIdx = nextIndex >= 0 ? nextIndex : 0;
       state.homeReviewFlipped = false;
       save();
       renderAll();
