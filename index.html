@@ -682,6 +682,22 @@
       cursor: pointer;
     }
 
+    .own-vocab-actions {
+      display: flex;
+      flex: 0 0 auto;
+      gap: 0.35rem;
+    }
+
+    .own-vocab-edit-btn {
+      padding: 0.3rem 0.55rem;
+      color: var(--ink-primary);
+      background: #f5ebd4;
+      border: 1px solid #c9b086;
+      border-radius: 7px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
     .exercise-box {
       background: var(--bg-scroll);
       border: 1.5px solid #c9b086;
@@ -1580,7 +1596,7 @@
         <div id="homeSecVocab" class="two-col">
           <div class="home-own-vocab-column">
             <form class="flashcard-stage" id="customVocabForm" style="text-align: left; min-height: auto; gap: 0.55rem;">
-              <strong style="color: var(--accent-forest);">Add Own Vocabulary</strong>
+              <strong id="customVocabFormHeading" style="color: var(--accent-forest);">Add Own Vocabulary</strong>
               <input class="field-input" id="customZhInput" type="text" placeholder="Traditional Chinese (e.g., 紅磚)" required />
               <input class="field-input" id="customPyInput" type="text" placeholder="Pinyin (e.g., hóngzhuān)" required />
               <input class="field-input" id="customEnInput" type="text" placeholder="English (e.g., Red Brick)" required />
@@ -1593,7 +1609,11 @@
                 <option value="Shopping, Prices & Wellness">Shopping, Prices &amp; Wellness</option>
                 <option value="Random Shit">Random Shit</option>
               </select>
-              <button class="primary-btn" type="submit">Add to Own Vocabulary</button>
+              <div style="display: flex; flex-wrap: wrap; gap: 0.45rem;">
+                <button class="primary-btn" id="customVocabSubmitBtn" type="submit">Add to Own Vocabulary</button>
+                <button class="secondary-btn hidden" id="customVocabCancelEditBtn" type="button">Cancel Edit</button>
+              </div>
+              <div id="customVocabFeedback" role="status" aria-live="polite" style="font-size: 0.82rem; color: var(--ink-secondary);"></div>
             </form>
             <details class="own-vocab-manager" id="ownVocabManager">
               <summary>Your added vocabulary (<span id="ownVocabCount">0</span>)</summary>
@@ -1929,9 +1949,9 @@
       1: { bg: "images/bg-village.jpeg", npc: null, guideName: "Trail Guide" },
       2: { bg: "images/bg-alishan-forest.jpeg", npc: { src: "images/conductor-bird.jpeg", label: "Conductor Bird" }, guideName: "Conductor Bird" },
       3: { bg: "images/bg-nightmarket.jpeg", npc: { src: "images/vendor-boar.jpeg", label: "Vendor Boar" }, guideName: "Vendor Boar" },
-      4: { bg: "images/bg-jiufen-teahouse.jpeg", npc: null, guideName: "Teahouse Host" },
+      4: { bg: "images/bg-jiufen-teahouse.jpeg", npc: { src: "images/tea-master-masked-palm-civet.jpeg", label: "Tea Master Masked Palm Civet" }, guideName: "Teahouse Host" },
       5: { bg: "images/bg-tcm-pharmacy.jpeg", npc: { src: "images/pharmacist-deer.jpeg", label: "Pharmacist Deer" }, guideName: "Pharmacist Deer" },
-      6: { bg: "images/bg-hualien.jpeg", npc: null, guideName: "Harbour Guide" },
+      6: { bg: "images/bg-hualien.jpeg", npc: { src: "images/coastal-exploerer-crab.jpeg", label: "Coastal Explorer Crab" }, guideName: "Harbour Guide" },
       7: { bg: "images/bg-lukang.jpeg", npc: { src: "images/historic-guide-clouded-leopard.jpeg", label: "Historic Guide Clouded Leopard" }, guideName: "Historic Guide Clouded Leopard" },
       8: { bg: "images/bg-highland-trail.jpeg", npc: { src: "images/hiking-guide-serow.jpeg", label: "Hiking Guide Serow" }, guideName: "Hiking Guide Serow" }
     };
@@ -2493,6 +2513,20 @@
       return `${SAVE_KEY}:player:${playerKey}`;
     }
 
+    function getPlayerPendingSyncKey(playerKey) {
+      return `${getPlayerCacheKey(playerKey)}:pending-cloud-sync`;
+    }
+
+    function hasPendingPlayerSync(playerKey) {
+      try {
+        return localStorage.getItem(getPlayerPendingSyncKey(playerKey)) === "1";
+      } catch (error) {
+        console.error("[FCC] Could not check this device's pending cloud save:", error);
+        setSyncStatus("Could not check for unsynced changes on this device.", true);
+        return false;
+      }
+    }
+
     function normalizePlayerState(candidate) {
       const saved = typeof candidate === "string" ? JSON.parse(candidate) : candidate;
       if (!saved || typeof saved !== "object" || Array.isArray(saved)) {
@@ -2606,12 +2640,18 @@
       const snapshot = cloneJson(state);
       try {
         localStorage.setItem(getPlayerCacheKey(activePlayerKey), JSON.stringify(snapshot));
+        if (SUPABASE_CONFIGURED) {
+          localStorage.setItem(getPlayerPendingSyncKey(activePlayerKey), "1");
+        }
       } catch (error) {
         console.error("[FCC] Could not save progress to this device:", error);
         setSyncStatus("Could not save progress on this device. Check browser storage availability.", true);
       }
 
-      if (supabaseClient && activeCloudReady) scheduleRemoteSave(activePlayerKey, snapshot);
+      if (supabaseClient && activeCloudReady) {
+        setSyncStatus(`Saving progress for ${snapshot.personName} to the cloud…`);
+        scheduleRemoteSave(activePlayerKey, snapshot);
+      }
     }
 
     function load() {
@@ -2647,6 +2687,14 @@
           updated_at: new Date().toISOString()
         }, { onConflict: "player_key" });
         if (error) throw error;
+        try {
+          const cachedSnapshot = localStorage.getItem(getPlayerCacheKey(playerKey));
+          if (cachedSnapshot === JSON.stringify(snapshot)) {
+            localStorage.removeItem(getPlayerPendingSyncKey(playerKey));
+          }
+        } catch (error) {
+          console.error("[FCC] Cloud save succeeded, but local sync status could not be updated:", error);
+        }
         if (activePlayerKey === playerKey) {
           setSyncStatus(`Cloud progress synced for ${snapshot.personName}.`);
         }
@@ -2711,6 +2759,7 @@
 
     function applyPlayerState(savedState, person, critter, companionSrc) {
       setHomeReviewFullscreen(false);
+      cancelOwnCustomVocabEdit();
       Object.keys(state).forEach((key) => delete state[key]);
       Object.assign(state, cloneJson(DEFAULT_STATE), savedState || {});
       state.personName = person;
@@ -2764,6 +2813,7 @@
       setSyncStatus(`Loading progress for ${person}…`);
       const playerKey = getPlayerKey(person);
       const localState = readCachedPlayerState(playerKey);
+      const localHasPendingSync = Boolean(localState) && hasPendingPlayerSync(playerKey);
       const legacyState = getLegacyStateForProfile(person);
       let savedState = null;
       let cloudReadSucceeded = false;
@@ -2773,7 +2823,12 @@
           savedState = await fetchRemotePlayerState(playerKey);
           cloudReadSucceeded = true;
           if (savedState) {
-            setSyncStatus(`Loaded cloud progress for ${person}.`);
+            if (localHasPendingSync) {
+              savedState = localState;
+              setSyncStatus(`Restoring this device's unsynced progress for ${person} and syncing it to the cloud…`);
+            } else {
+              setSyncStatus(`Loaded cloud progress for ${person}.`);
+            }
           } else {
             savedState = localState || legacyState || cloneJson(DEFAULT_STATE);
             setSyncStatus(`No cloud save exists for ${person} yet. Creating one from this device's save.`);
@@ -3888,15 +3943,57 @@
         translation.textContent = `${item.en}${item.topic ? ` · ${item.topic}` : ""}`;
         description.append(word, translation);
 
+        const actions = document.createElement("div");
+        actions.className = "own-vocab-actions";
+        const editButton = document.createElement("button");
+        editButton.type = "button";
+        editButton.className = "own-vocab-edit-btn";
+        editButton.textContent = "Edit";
+        editButton.setAttribute("aria-label", `Edit ${item.en} in your own vocabulary`);
+        editButton.addEventListener("click", () => startEditOwnCustomVocab(item.id));
+
         const deleteButton = document.createElement("button");
         deleteButton.type = "button";
         deleteButton.className = "own-vocab-delete-btn";
         deleteButton.textContent = "Delete";
         deleteButton.setAttribute("aria-label", `Delete ${item.en} from your own vocabulary`);
         deleteButton.addEventListener("click", () => deleteOwnCustomVocab(item.id));
-        row.append(description, deleteButton);
+        actions.append(editButton, deleteButton);
+        row.append(description, actions);
         list.appendChild(row);
       });
+    }
+
+    let editingOwnVocabId = null;
+
+    function setOwnVocabEditMode(item) {
+      editingOwnVocabId = item ? item.id : null;
+      $("customVocabFormHeading").textContent = item ? "Edit Own Vocabulary" : "Add Own Vocabulary";
+      $("customVocabSubmitBtn").textContent = item ? "Save Changes" : "Add to Own Vocabulary";
+      $("customVocabCancelEditBtn").classList.toggle("hidden", !item);
+      $("customVocabFeedback").textContent = "";
+    }
+
+    function startEditOwnCustomVocab(vocabId) {
+      const item = getOwnCustomVocab().find((vocabItem) => vocabItem.id === vocabId);
+      if (!item) return;
+
+      const topicSelect = $("customTopicSelect");
+      if (item.topic && !Array.from(topicSelect.options).some((option) => option.value === item.topic)) {
+        topicSelect.add(new Option(item.topic, item.topic));
+      }
+      $("customZhInput").value = item.zh;
+      $("customPyInput").value = item.py;
+      $("customEnInput").value = item.en;
+      topicSelect.value = item.topic;
+      setOwnVocabEditMode(item);
+      $("customVocabForm").scrollIntoView({ behavior: "smooth", block: "center" });
+      $("customZhInput").focus();
+    }
+
+    function cancelOwnCustomVocabEdit() {
+      $("customVocabForm").reset();
+      setOwnVocabEditMode(null);
     }
 
     function deleteOwnCustomVocab(vocabId) {
@@ -4642,26 +4739,43 @@
       const topic = $("customTopicSelect").value;
       if (!zh || !py || !en) return;
 
-      const houseLabel = `${state.personName}'s Courtyard House`;
-      const id = `custom_${getPlayerKey(state.personName)}_${Date.now()}`;
-      state.customVocab.push({
-        id,
-        source: "home",
-        chapter: houseLabel,
-        ownerName: state.personName,
-        topic,
-        zh,
-        py,
-        en,
-        story: `Added by ${state.personName} in ${houseLabel}.`
-      });
-      state.studiedIds.push(id);
-      $("customZhInput").value = "";
-      $("customPyInput").value = "";
-      $("customEnInput").value = "";
+      if (editingOwnVocabId) {
+        const item = state.customVocab.find((vocabItem) =>
+          vocabItem.id === editingOwnVocabId && vocabItem.source === "home" &&
+          getCustomVocabOwnerName(vocabItem) === state.personName
+        );
+        if (!item) {
+          cancelOwnCustomVocabEdit();
+          $("customVocabFeedback").textContent = "This vocabulary item is no longer available to edit.";
+          return;
+        }
+        item.zh = zh;
+        item.py = py;
+        item.en = en;
+        item.topic = topic;
+        cancelOwnCustomVocabEdit();
+      } else {
+        const houseLabel = `${state.personName}'s Courtyard House`;
+        const id = `custom_${getPlayerKey(state.personName)}_${Date.now()}`;
+        state.customVocab.push({
+          id,
+          source: "home",
+          chapter: houseLabel,
+          ownerName: state.personName,
+          topic,
+          zh,
+          py,
+          en,
+          story: `Added by ${state.personName} in ${houseLabel}.`
+        });
+        state.studiedIds.push(id);
+        $("customVocabForm").reset();
+      }
       save();
       renderAll();
     });
+
+    $("customVocabCancelEditBtn").addEventListener("click", cancelOwnCustomVocabEdit);
 
     $("addTaggedNoteBtn").addEventListener("click", () => {
       const text = $("noteTextInput").value.trim();
