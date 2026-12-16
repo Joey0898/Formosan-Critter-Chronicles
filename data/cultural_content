@@ -1,5 +1,10 @@
 id,placement,title,body,extra,source
-tea-history,tea,Taiwan Tea Culture,"Main historical or cultural paragraph.","Optional additional paragraph.","Book or reference URL"
-architecture,architecture,Hokkien Courtyard Architecture (閩南式建築),"Main paragraph.","Additional paragraph.","Book or reference URL"
-pharmacy,pharmacy,The Herbal Apothecary Tradition (中藥房),"Main paragraph.","Additional paragraph.","Book or reference URL"
-temple,temple,Temples, Deities & Living Faith,"Main paragraph.","Additional paragraph.","Book or reference URL"
+architecture,architecture,Hokkien Courtyard Architecture (閩南式建築),"Traditional courtyard houses in Taiwan organize rooms around an open courtyard for natural light, airflow, and family gathering.","Red brick walls, carved wood, and curved roof ridges reflect generations of regional craft.",""
+pharmacy,pharmacy,The Herbal Apothecary Tradition (中藥房),"Traditional herbal pharmacies organize dried botanicals in labeled drawers so each remedy is kept in balance and easy to find.","Grouping vocabulary by topic or chapter echoes how apothecaries keep study organized.",""
+temple,temple,"Temples, Deities & Living Faith","In Taiwan, folk faith, Buddhism, Taoism, and everyday gratitude weave naturally together around neighborhood shrines and temples.","Deities like Mazu (媽祖) and Tudigong (土地公) feel close to daily life, travel, and community care.",""
+tea-history,tea,"Tea Ceremony History","### Historical Background: The Story of Taiwanese Tea. 
+Tea has been part of Taiwan's story for centuries. Early tea-drinking traditions arrived with migrants from China's Fujian region during the 17th and 18th centuries. Over time, Taiwan developed its own distinctive tea culture, with a particular love for fragrant oolong teas.
+In the 19th century, Taiwanese tea became famous far beyond the island. In 1869, British merchant John Dodd helped introduce Formosa Oolong Tea to the international market by shipping it to New York. The tea trade flourished, especially around Dadaocheng in Taipei, which became an important centre of Taiwan's tea industry.
+But tea in Taiwan is about much more than business. It is also about slowing down, sharing a moment and welcoming others.
+One of the best-known traditions is Gongfu tea, a careful way of preparing and serving tea using small teapots and cups. The leaves are infused several times, allowing different aromas and flavours to emerge with each pour. Every detail matters: the water, the temperature, the teaware and the way the tea is shared.
+**A little tea fact:** Taiwan is especially famous for its oolong teas, including Alishan High Mountain Oolong and Dong Ding Oolong. Different growing altitudes, climates and processing techniques give each tea its own character. So when someone invites you for tea in Taiwan, it's more than just a drink. It's an invitation to pause, connect and enjoy a little piece of Taiwanese culture.","",""
