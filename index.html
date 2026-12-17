@@ -1287,10 +1287,18 @@
         <div class="progress-wrap">
           <div class="progress-labels">
             <span id="chapterProgressText">Chapter Readiness: 0%</span>
-            <span id="overallProgressText">Story Progress: 0/8 Chapters</span>
           </div>
           <div class="progress-bar-row">
-            <div class="progress-bar-bg">
+            <div
+              class="progress-bar-bg"
+              id="chapterProgressBar"
+              role="progressbar"
+              aria-label="Current chapter readiness"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              aria-valuenow="0"
+              aria-describedby="chapterProgressText"
+            >
               <div class="progress-bar-fill" id="progressBarFill"></div>
             </div>
             <div class="answer-streak" id="answerStreak" aria-live="polite">No graded answers yet</div>
@@ -1710,10 +1718,7 @@
               Invite another learner and their critter to tea. Their profile's personal vocabulary joins your Home Review Deck while they are invited.
               This is not a live invitation, and shared profile saves are public.
             </p>
-            <!-- Replace this placeholder with the tea ceremony's historical background when it is ready. -->
-            <div class="tea-history-placeholder" id="teaCeremonyHistory">
-              <strong>Historical background placeholder:</strong> Add the tea ceremony story here when ready.
-            </div>
+            <div class="tea-history-placeholder" id="teaCeremonyHistory"></div>
             <div class="tea-guest-grid" id="teaGuestGrid"></div>
             <div class="flashcard-stage" style="text-align: left; min-height: auto; gap: 0.55rem;">
               <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.4rem;">
@@ -2318,18 +2323,41 @@
     let BASE_VOCAB = [];
     let CHAPTERS = buildChaptersFromData([], [], [], [], [], TREATS);
     let TEMPLE_SCROLLS = [];
+    let CULTURAL_CONTENT = [];
+    let CULTURAL_CONTENT_LOAD_ERROR = "";
     let TOPICS = ["All"];
 
     // CSV loader: fetches optional data files and rebuilds the whole learning curriculum.
     async function loadCurriculumFromCSV() {
-      const [tRows, vRows, gRows, eRows, cRows, sRows] = await Promise.all([
+      const [tRows, vRows, gRows, eRows, cRows, sRows, culturalRows] = await Promise.all([
         fetchCSVOptional(["treats.csv", "data/treats.csv"]),
         fetchCSVOptional(["vocab.csv", "data/vocab.csv"]),
         fetchCSVOptional(["grammar.csv", "data/grammar.csv"]),
         fetchCSVOptional(["exercises_balanced_ch1_7.csv", "data/exercises_balanced_ch1_7.csv", "exercises.csv", "data/exercises.csv"]),
         fetchCSVOptional(["chapters.csv", "data/chapters.csv", "chapters_2.csv"]),
-        fetchCSVOptional(["temple_scrolls.csv", "data/temple_scrolls.csv", "temple_scrolls_2.csv"])
+        fetchCSVOptional(["temple_scrolls.csv", "data/temple_scrolls.csv", "temple_scrolls_2.csv"]),
+        fetchCSVOptional(["data/cultural_content.csv"])
       ]);
+
+      CULTURAL_CONTENT = (culturalRows || [])
+        .map((r) => ({
+          id: r.id || "",
+          placement: r.placement || "",
+          title: r.title || "",
+          body: r.body || "",
+          extra: r.extra || ""
+        }))
+        .filter((entry) => entry.placement);
+      const requiredCulturalPlacements = ["tea", "architecture", "pharmacy", "temple"];
+      const missingCulturalPlacements = requiredCulturalPlacements.filter(
+        (placement) => !CULTURAL_CONTENT.some((entry) => entry.placement === placement)
+      );
+      CULTURAL_CONTENT_LOAD_ERROR = missingCulturalPlacements.length > 0
+        ? `Cultural content is missing from data/cultural_content.csv: ${missingCulturalPlacements.join(", ")}.`
+        : "";
+      if (CULTURAL_CONTENT_LOAD_ERROR) {
+        console.error(`[FCC] ${CULTURAL_CONTENT_LOAD_ERROR}`);
+      }
 
       if (tRows && tRows.length > 0) {
         TREATS = tRows.map((r, idx) => ({
@@ -2916,6 +2944,19 @@
     let activeSpeechButton = null;
     let activeSpeechUtterance = null;
 
+    function isMobileSpeechDevice() {
+      const userAgent = navigator.userAgent || "";
+      const isIPadDesktopMode = /Macintosh/i.test(userAgent) && navigator.maxTouchPoints > 1;
+      return /Android|iPhone|iPad|iPod|Mobile/i.test(userAgent) || isIPadDesktopMode;
+    }
+
+    function findTaiwanMandarinVoice(voices) {
+      return voices.find((voice) => {
+        const lang = String(voice.lang || "").replace(/_/g, "-").toLowerCase();
+        return /^zh-(?:hant-)?tw(?:-|$)/.test(lang);
+      }) || voices.find((voice) => /taiwan/i.test(voice.name || ""));
+    }
+
     function speakMandarin(text, button = null) {
       if (!("speechSynthesis" in window)) return;
       if (activeSpeechButton) setButtonActive(activeSpeechButton, false);
@@ -2925,7 +2966,9 @@
       const utter = new SpeechSynthesisUtterance(text);
       utter.lang = "zh-TW";
       const voices = window.speechSynthesis.getVoices();
-      const zhVoice = voices.find((v) => v.lang && v.lang.toLowerCase().startsWith("zh"));
+      const zhVoice = isMobileSpeechDevice()
+        ? findTaiwanMandarinVoice(voices)
+        : voices.find((v) => v.lang && v.lang.toLowerCase().startsWith("zh"));
       if (zhVoice) utter.voice = zhVoice;
       utter.rate = 0.9;
       activeSpeechUtterance = utter;
@@ -3100,6 +3143,7 @@
         });
         state.selectedTempleScrollId = ch.id;
         playSuccessSound();
+        renderProgress(ch);
       }
 
       if (!alreadyPrompted) {
@@ -3183,9 +3227,13 @@
     function renderProgress(ch) {
       const r = getChapterReadiness(ch);
       $("chapterProgressText").textContent = `${ch.tab} Readiness: ${r.doneSteps}/${r.totalSteps} (${r.pct}%)`;
-      const storyPct = Math.round((state.completedChapters.length / CHAPTERS.length) * 100);
-      $("overallProgressText").textContent = `Story Progress: ${state.completedChapters.length}/${CHAPTERS.length} Chapters`;
-      $("progressBarFill").style.width = `${storyPct}%`;
+      const progressBar = $("chapterProgressBar");
+      progressBar.setAttribute("aria-valuenow", String(r.pct));
+      progressBar.setAttribute(
+        "aria-valuetext",
+        `${ch.tab}: ${r.doneSteps} of ${r.totalSteps} steps, ${r.pct} percent.`
+      );
+      $("progressBarFill").style.width = `${r.pct}%`;
       $("treatsBadge").textContent = `${state.collectedTreats.length}/${TREATS.length}`;
     }
 
@@ -3535,33 +3583,61 @@
     // Destination renderers: update lore, pharmacy, courtyard, temple, and pantry views.
     function renderLoreScreen(ch) {
       const houseTitle = `${state.personName}'s Courtyard House`;
+      let placement = "";
       if (state.loreMode === "architecture") {
         $("loreBg").src = "images/bg-hokkien-courtyard.jpeg";
         $("loreBg").alt = houseTitle;
         $("loreKicker").textContent = `${houseTitle} · Architecture Scroll`;
-        $("loreTitle").textContent = "Hokkien Courtyard Architecture (閩南式建築)";
-        $("loreBody").textContent = "Traditional courtyard houses in Taiwan organize rooms around an open courtyard for natural light, airflow, and family gathering.";
-        $("loreExtra").textContent = "Red brick walls, carved wood, and curved roof ridges reflect generations of regional craft.";
+        placement = "architecture";
       } else if (state.loreMode === "pharmacy") {
         $("loreBg").src = "images/bg-tcm-pharmacy.jpeg";
         $("loreBg").alt = "Herbal Pharmacy";
         $("loreKicker").textContent = "Pharmacy · Apothecary Scroll";
-        $("loreTitle").textContent = "The Herbal Apothecary Tradition (中藥房)";
-        $("loreBody").textContent = "Traditional herbal pharmacies organize dried botanicals in labeled drawers so each remedy is kept in balance and easy to find.";
-        $("loreExtra").textContent = "Grouping vocabulary by topic or chapter echoes how apothecaries keep study organized.";
+        placement = "pharmacy";
       } else if (state.loreMode === "temple") {
         $("loreBg").src = "images/bg-temple.jpeg";
         $("loreBg").alt = "Temple";
         $("loreKicker").textContent = "Temple · Spiritual Scroll";
-        $("loreTitle").textContent = "Temples, Deities & Living Faith";
-        $("loreBody").textContent = "In Taiwan, folk faith, Buddhism, Taoism, and everyday gratitude weave naturally together around neighborhood shrines and temples.";
-        $("loreExtra").textContent = "Deities like Mazu (媽祖) and Tudigong (土地公) feel close to daily life, travel, and community care.";
+        placement = "temple";
       } else {
         $("loreBg").src = ch.bg;
         $("loreBg").alt = ch.title;
         $("loreKicker").textContent = `${ch.kicker} · Guidebook Fun Fact`;
         $("loreTitle").textContent = `${ch.title} — Fun Fact`;
         $("loreBody").textContent = ch.funFact;
+        $("loreExtra").textContent = "";
+        return;
+      }
+
+      const content = CULTURAL_CONTENT.find((entry) => entry.placement === placement);
+      $("loreTitle").textContent = content ? content.title : "Cultural content unavailable";
+      $("loreBody").textContent = content ? content.body : CULTURAL_CONTENT_LOAD_ERROR;
+      $("loreExtra").textContent = content ? content.extra : "";
+    }
+
+    function renderTeaHistory() {
+      const content = CULTURAL_CONTENT.find((entry) => entry.placement === "tea");
+      const container = $("teaCeremonyHistory");
+      container.replaceChildren();
+      if (!content) {
+        container.classList.remove("hidden");
+        container.textContent = CULTURAL_CONTENT_LOAD_ERROR;
+        return;
+      }
+
+      container.classList.remove("hidden");
+      if (content.title) {
+        const title = document.createElement("strong");
+        title.textContent = content.title;
+        container.appendChild(title);
+      }
+      if (content.body) {
+        container.appendChild(document.createTextNode(`${content.title ? ": " : ""}${content.body}`));
+      }
+      if (content.extra) {
+        const extra = document.createElement("p");
+        extra.textContent = content.extra;
+        container.appendChild(extra);
       }
     }
 
@@ -4037,6 +4113,7 @@
       $("homeSecLibrary").classList.toggle("hidden", state.homeSection !== "library");
       $("homeSecTea").classList.toggle("hidden", state.homeSection !== "tea");
 
+      renderTeaHistory();
       renderHomeReviewScopeFilters();
 
       const needsReviewFilterBtn = $("homeReviewNeedsFilterBtn");
