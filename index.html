@@ -3631,14 +3631,18 @@
         title.textContent = content.title;
         container.appendChild(title);
       }
-      if (content.body) {
-        container.appendChild(document.createTextNode(`${content.title ? ": " : ""}${content.body}`));
-      }
-      if (content.extra) {
-        const extra = document.createElement("p");
-        extra.textContent = content.extra;
-        container.appendChild(extra);
-      }
+      [content.body, content.extra].forEach((text) => {
+        String(text || "")
+          .split(/\r?\n\s*\r?\n/)
+          .map((paragraph) => paragraph.trim())
+          .filter(Boolean)
+          .forEach((paragraphText) => {
+            const paragraph = document.createElement("p");
+            paragraph.textContent = paragraphText;
+            paragraph.style.margin = "0.5rem 0 0";
+            container.appendChild(paragraph);
+          });
+      });
     }
 
     function renderPharmacyScreen() {
