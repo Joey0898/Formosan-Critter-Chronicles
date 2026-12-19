@@ -2513,6 +2513,7 @@
     let activeCloudReady = false;
     let invitedGuestVocab = [];
     let guestVocabRequestId = 0;
+    const remoteBaseStates = new Map();
     const remoteSaveTimers = new Map();
     const remoteSaveQueues = new Map();
 
@@ -2537,6 +2538,111 @@
 
     function cloneJson(value) {
       return JSON.parse(JSON.stringify(value));
+    }
+
+    const MERGE_BY_SET = new Set([
+      "studiedIds",
+      "masteredIds",
+      "completedChapters",
+      "collectedTreats",
+      "collectedWisdom",
+      "midScrollPromptedChapters",
+      "homeReviewStatusFilter",
+      "homeReviewChapterFilter",
+      "homeReviewTopicFilter",
+      "customVocab",
+      "taggedNotes"
+    ]);
+
+    function valuesEqual(a, b) {
+      if (a === b) return true;
+      if (Array.isArray(a) || Array.isArray(b)) {
+        return Array.isArray(a) && Array.isArray(b) &&
+          a.length === b.length && a.every((value, index) => valuesEqual(value, b[index]));
+      }
+      if (isPlainRecord(a) || isPlainRecord(b)) {
+        if (!isPlainRecord(a) || !isPlainRecord(b)) return false;
+        const aKeys = Object.keys(a);
+        const bKeys = Object.keys(b);
+        return aKeys.length === bKeys.length &&
+          aKeys.every((key) => Object.prototype.hasOwnProperty.call(b, key) && valuesEqual(a[key], b[key]));
+      }
+      return false;
+    }
+
+    function getMergeItemKey(field, item) {
+      if (typeof item === "string") return item;
+      if (!item || typeof item !== "object") return JSON.stringify(item);
+      if (field === "customVocab" || field === "collectedWisdom") return item.id;
+      if (field === "taggedNotes") return JSON.stringify([item.tag || "", item.text || ""]);
+      return undefined;
+    }
+
+    function mergeSetChanges(field, baseItems, localItems, remoteItems) {
+      const base = new Map(baseItems.map((item) => [getMergeItemKey(field, item), item]));
+      const local = new Map(localItems.map((item) => [getMergeItemKey(field, item), item]));
+      const merged = new Map(remoteItems.map((item) => [getMergeItemKey(field, item), item]));
+
+      base.forEach((item, key) => {
+        if (!local.has(key)) merged.delete(key);
+      });
+      local.forEach((item, key) => {
+        if (!base.has(key) || !valuesEqual(base.get(key), item)) merged.set(key, item);
+      });
+
+      return Array.from(merged.values());
+    }
+
+    function isPlainRecord(value) {
+      return value !== null && typeof value === "object" && !Array.isArray(value);
+    }
+
+    function mergeRecordChanges(base, local, remote, parentPath = "") {
+      const merged = {};
+      const keys = new Set([
+        ...Object.keys(base || {}),
+        ...Object.keys(local || {}),
+        ...Object.keys(remote || {})
+      ]);
+
+      keys.forEach((key) => {
+        const fieldPath = parentPath ? `${parentPath}.${key}` : key;
+        const hasBase = Object.prototype.hasOwnProperty.call(base || {}, key);
+        const hasLocal = Object.prototype.hasOwnProperty.call(local || {}, key);
+        const hasRemote = Object.prototype.hasOwnProperty.call(remote || {}, key);
+        const baseValue = hasBase ? base[key] : undefined;
+        const localValue = hasLocal ? local[key] : undefined;
+        const remoteValue = hasRemote ? remote[key] : undefined;
+        const localUnchanged = hasBase === hasLocal && (!hasBase || valuesEqual(baseValue, localValue));
+        const remoteUnchanged = hasBase === hasRemote && (!hasBase || valuesEqual(baseValue, remoteValue));
+
+        if (localUnchanged) {
+          if (hasRemote) merged[key] = remoteValue;
+        } else if (remoteUnchanged || (hasLocal === hasRemote && (!hasLocal || valuesEqual(localValue, remoteValue)))) {
+          if (hasLocal) merged[key] = localValue;
+        } else if (hasLocal && hasRemote &&
+            isPlainRecord(localValue) && isPlainRecord(remoteValue) &&
+            (!hasBase || isPlainRecord(baseValue))) {
+          merged[key] = mergeRecordChanges(hasBase ? baseValue : {}, localValue, remoteValue, fieldPath);
+        } else if (hasLocal && hasRemote &&
+            Array.isArray(localValue) && Array.isArray(remoteValue) &&
+            (MERGE_BY_SET.has(fieldPath) || fieldPath.startsWith("teaGuestsByHost."))) {
+          merged[key] = mergeSetChanges(
+            fieldPath,
+            hasBase && Array.isArray(baseValue) ? baseValue : [],
+            localValue,
+            remoteValue
+          );
+        } else if (hasLocal) {
+          merged[key] = localValue;
+        }
+      });
+
+      return merged;
+    }
+
+    function mergePlayerStateChanges(base, local, remote) {
+      return mergeRecordChanges(base, local, remote);
     }
 
     function escapeHtml(value) {
@@ -2568,6 +2674,10 @@
 
     function getPlayerPendingSyncKey(playerKey) {
       return `${getPlayerCacheKey(playerKey)}:pending-cloud-sync`;
+    }
+
+    function getPlayerSyncBaseKey(playerKey) {
+      return `${getPlayerCacheKey(playerKey)}:cloud-base`;
     }
 
     function hasPendingPlayerSync(playerKey) {
@@ -2663,6 +2773,29 @@
       }
     }
 
+    function readCachedPlayerSyncBase(playerKey) {
+      try {
+        const raw = localStorage.getItem(getPlayerSyncBaseKey(playerKey));
+        return raw ? normalizePlayerState(raw) : null;
+      } catch (error) {
+        console.error("[FCC] Could not read this device's last synced progress:", error);
+        setSyncStatus("The last synced progress on this device could not be read.", true);
+        return null;
+      }
+    }
+
+    function cachePlayerSyncBase(playerKey, snapshot) {
+      remoteBaseStates.set(playerKey, cloneJson(snapshot));
+      try {
+        localStorage.setItem(getPlayerSyncBaseKey(playerKey), JSON.stringify(snapshot));
+        return true;
+      } catch (error) {
+        console.error("[FCC] Could not cache the last synced player progress:", error);
+        setSyncStatus("Cloud progress synced, but this device could not cache its sync checkpoint.", true);
+        return false;
+      }
+    }
+
     function getLegacyStateForProfile(person) {
       if (!legacyProgressState) return null;
       const allCustom = legacyProgressState.customVocab;
@@ -2688,7 +2821,7 @@
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
-    function save() {
+    function save(options = {}) {
       if (!activePlayerKey || !state.loggedIn) return;
       const snapshot = cloneJson(state);
       try {
@@ -2703,7 +2836,11 @@
 
       if (supabaseClient && activeCloudReady) {
         setSyncStatus(`Saving progress for ${snapshot.personName} to the cloud…`);
-        scheduleRemoteSave(activePlayerKey, snapshot);
+        if (options.immediate) {
+          void flushRemoteSave(activePlayerKey, snapshot);
+        } else {
+          scheduleRemoteSave(activePlayerKey, snapshot);
+        }
       }
     }
 
@@ -2718,39 +2855,127 @@
       }
     }
 
-    async function fetchRemotePlayerState(playerKey) {
-      const pendingSave = remoteSaveQueues.get(playerKey);
-      if (pendingSave) await pendingSave.catch(() => {});
+    async function readRemotePlayerRecord(playerKey) {
       const { data, error } = await supabaseClient
         .from("player_progress")
-        .select("state_json")
+        .select("state_json,updated_at")
         .eq("player_key", playerKey)
         .maybeSingle();
       if (error) throw error;
-      return data ? normalizePlayerState(data.state_json) : null;
+      return data
+        ? { state: normalizePlayerState(data.state_json), updatedAt: data.updated_at || null }
+        : null;
+    }
+
+    async function fetchRemotePlayerState(playerKey) {
+      const pendingSave = remoteSaveQueues.get(playerKey);
+      if (pendingSave) await pendingSave.catch(() => {});
+      const record = await readRemotePlayerRecord(playerKey);
+      return record ? record.state : null;
+    }
+
+    function rebaseLocalPlayerState(playerKey, submittedSnapshot, mergedSnapshot) {
+      const cachedState = readCachedPlayerState(playerKey) || submittedSnapshot;
+      const rebasedCache = mergePlayerStateChanges(submittedSnapshot, cachedState, mergedSnapshot);
+      const hasUnsyncedChanges = !valuesEqual(rebasedCache, mergedSnapshot);
+      let cacheSucceeded = true;
+
+      try {
+        localStorage.setItem(getPlayerCacheKey(playerKey), JSON.stringify(rebasedCache));
+        if (hasUnsyncedChanges) {
+          localStorage.setItem(getPlayerPendingSyncKey(playerKey), "1");
+        } else {
+          localStorage.removeItem(getPlayerPendingSyncKey(playerKey));
+        }
+      } catch (error) {
+        cacheSucceeded = false;
+        console.error("[FCC] Cloud progress was saved, but the updated local copy could not be cached:", error);
+      }
+
+      if (activePlayerKey === playerKey && state.loggedIn) {
+        const rebasedLiveState = mergePlayerStateChanges(
+          submittedSnapshot,
+          cloneJson(state),
+          mergedSnapshot
+        );
+        if (!valuesEqual(state, rebasedLiveState)) {
+          Object.keys(state).forEach((key) => delete state[key]);
+          Object.assign(state, rebasedLiveState);
+          renderAll();
+        }
+      }
+
+      if (hasUnsyncedChanges) {
+        scheduleRemoteSave(playerKey, rebasedCache);
+      }
+      return { hasUnsyncedChanges, cacheSucceeded };
+    }
+
+    function isDuplicatePlayerRowError(error) {
+      return error && (error.code === "23505" || error.code === "409");
     }
 
     async function writeRemotePlayerState(playerKey, snapshot) {
       const previous = remoteSaveQueues.get(playerKey) || Promise.resolve();
       const current = previous.catch(() => {}).then(async () => {
-        const { error } = await supabaseClient.from("player_progress").upsert({
-          player_key: playerKey,
-          person_name: snapshot.personName,
-          state_json: snapshot,
-          updated_at: new Date().toISOString()
-        }, { onConflict: "player_key" });
-        if (error) throw error;
-        try {
-          const cachedSnapshot = localStorage.getItem(getPlayerCacheKey(playerKey));
-          if (cachedSnapshot === JSON.stringify(snapshot)) {
-            localStorage.removeItem(getPlayerPendingSyncKey(playerKey));
+        const baseState = remoteBaseStates.get(playerKey) ||
+          readCachedPlayerSyncBase(playerKey) ||
+          cloneJson(DEFAULT_STATE);
+
+        for (let attempt = 0; attempt < 5; attempt += 1) {
+          const remoteRecord = await readRemotePlayerRecord(playerKey);
+          const remoteState = remoteRecord ? remoteRecord.state : cloneJson(DEFAULT_STATE);
+          const mergedSnapshot = mergePlayerStateChanges(baseState, snapshot, remoteState);
+          const parsedPreviousTimestamp = remoteRecord && remoteRecord.updatedAt
+            ? Date.parse(remoteRecord.updatedAt)
+            : 0;
+          const previousTimestamp = Number.isFinite(parsedPreviousTimestamp)
+            ? parsedPreviousTimestamp
+            : 0;
+          const updatedAt = new Date(Math.max(Date.now(), previousTimestamp + 1)).toISOString();
+          const row = {
+            player_key: playerKey,
+            person_name: mergedSnapshot.personName,
+            state_json: mergedSnapshot,
+            updated_at: updatedAt
+          };
+
+          if (remoteRecord) {
+            let update = supabaseClient
+              .from("player_progress")
+              .update(row)
+              .eq("player_key", playerKey);
+            update = remoteRecord.updatedAt
+              ? update.eq("updated_at", remoteRecord.updatedAt)
+              : update.is("updated_at", null);
+            const { data, error } = await update.select("updated_at").maybeSingle();
+            if (error) throw error;
+            if (!data) continue;
+          } else {
+            const { error } = await supabaseClient
+              .from("player_progress")
+              .insert(row);
+            if (error) {
+              if (isDuplicatePlayerRowError(error)) continue;
+              throw error;
+            }
           }
-        } catch (error) {
-          console.error("[FCC] Cloud save succeeded, but local sync status could not be updated:", error);
+
+          const syncBaseCached = cachePlayerSyncBase(playerKey, mergedSnapshot);
+          const rebaseResult = rebaseLocalPlayerState(playerKey, snapshot, mergedSnapshot);
+          if (activePlayerKey === playerKey) {
+            if (rebaseResult.hasUnsyncedChanges) {
+              setSyncStatus(`Merging newer progress for ${snapshot.personName}…`);
+            } else if (syncBaseCached && rebaseResult.cacheSucceeded) {
+              setSyncStatus(`Cloud progress synced for ${snapshot.personName}.`);
+            } else {
+              setSyncStatus(`Cloud progress synced for ${snapshot.personName}, but this device could not save its sync checkpoint.`, true);
+            }
+          }
+          return;
         }
-        if (activePlayerKey === playerKey) {
-          setSyncStatus(`Cloud progress synced for ${snapshot.personName}.`);
-        }
+
+        throw new Error("Progress changed repeatedly on another device. This device's changes remain saved locally; try syncing again.");
       });
       remoteSaveQueues.set(playerKey, current);
       try {
@@ -2772,14 +2997,14 @@
       }, 700));
     }
 
-    function flushRemoteSave(playerKey) {
+    function flushRemoteSave(playerKey, snapshotOverride = null) {
       if (!supabaseClient || !activeCloudReady || !playerKey) return Promise.resolve();
       const timer = remoteSaveTimers.get(playerKey);
       if (timer) {
         clearTimeout(timer);
         remoteSaveTimers.delete(playerKey);
       }
-      const snapshot = readCachedPlayerState(playerKey);
+      const snapshot = snapshotOverride || readCachedPlayerState(playerKey);
       return snapshot ? writeRemotePlayerState(playerKey, snapshot) : Promise.resolve();
     }
 
@@ -2866,14 +3091,22 @@
       setSyncStatus(`Loading progress for ${person}…`);
       const playerKey = getPlayerKey(person);
       const localState = readCachedPlayerState(playerKey);
-      const localHasPendingSync = Boolean(localState) && hasPendingPlayerSync(playerKey);
+      const localSyncBase = localState ? readCachedPlayerSyncBase(playerKey) : null;
+      const localDiffersFromSyncBase = Boolean(localState && localSyncBase) &&
+        !valuesEqual(localState, localSyncBase);
+      const localHasPendingSync = Boolean(localState) &&
+        (hasPendingPlayerSync(playerKey) || localDiffersFromSyncBase);
       const legacyState = getLegacyStateForProfile(person);
       let savedState = null;
+      let remoteRecord = null;
       let cloudReadSucceeded = false;
 
       try {
         if (supabaseClient) {
-          savedState = await fetchRemotePlayerState(playerKey);
+          const pendingRemoteSave = remoteSaveQueues.get(playerKey);
+          if (pendingRemoteSave) await pendingRemoteSave.catch(() => {});
+          remoteRecord = await readRemotePlayerRecord(playerKey);
+          savedState = remoteRecord ? remoteRecord.state : null;
           cloudReadSucceeded = true;
           if (savedState) {
             if (localHasPendingSync) {
@@ -2911,6 +3144,18 @@
 
       activePlayerKey = playerKey;
       activeCloudReady = cloudReadSucceeded;
+      if (cloudReadSucceeded) {
+        const syncBase = localHasPendingSync && remoteRecord
+          ? (localSyncBase || cloneJson(DEFAULT_STATE))
+          : (remoteRecord ? remoteRecord.state : cloneJson(DEFAULT_STATE));
+        if (localHasPendingSync && remoteRecord) {
+          remoteBaseStates.set(playerKey, cloneJson(syncBase));
+        } else {
+          cachePlayerSyncBase(playerKey, syncBase);
+        }
+      } else if (localSyncBase) {
+        remoteBaseStates.set(playerKey, cloneJson(localSyncBase));
+      }
       invitedGuestVocab = [];
       guestVocabRequestId += 1;
       applyPlayerState(savedState, person, critter, companionSrc || "images/joey-marten.jpeg");
@@ -4555,7 +4800,7 @@
       } else {
         state.studiedIds.push(id);
       }
-      save();
+      save({ immediate: true });
       renderAll();
       if (!isStudied) checkMidChapterDragonScroll(chapter);
     }
