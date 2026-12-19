@@ -495,6 +495,13 @@
       font-size: 1.18rem;
     }
 
+    .expanded-language-controls {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      flex-wrap: wrap;
+    }
+
     .flashcard-stage {
       background: var(--bg-scroll);
       border: 2px solid #c9b086;
@@ -1270,8 +1277,8 @@
               <input type="range" id="musicVolumeSlider" min="0" max="100" step="5" value="50" />
               <span id="musicVolumeLabel">50%</span>
             </label>
-            <button type="button" class="chip-btn toggle-active" id="togglePinyinBtn">Pinyin: On</button>
-            <button type="button" class="chip-btn toggle-active" id="toggleEnglishBtn">English: On</button>
+            <button type="button" class="chip-btn toggle-active" id="togglePinyinBtn" data-language-toggle="pinyin">Pinyin: On</button>
+            <button type="button" class="chip-btn toggle-active" id="toggleEnglishBtn" data-language-toggle="english">English: On</button>
             <button type="button" class="chip-btn" id="openPantryBtn">
               Treats <span class="badge-num" id="treatsBadge">0/8</span>
             </button>
@@ -1330,7 +1337,14 @@
         <div class="card-panel" id="vocabPanel">
           <div class="panel-top">
             <h2 class="panel-heading">New Vocabulary Flashcards</h2>
-            <button type="button" class="secondary-btn" id="expandVocabBtn">Expand Screen</button>
+            <div style="display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap;">
+              <button type="button" class="filter-btn" id="vocabUnstudiedFilterBtn" aria-pressed="false">Only Unstudied</button>
+              <div class="expanded-language-controls hidden" id="vocabLanguageControls">
+                <button type="button" class="chip-btn toggle-active" data-language-toggle="pinyin">Pinyin: On</button>
+                <button type="button" class="chip-btn toggle-active" data-language-toggle="english">English: On</button>
+              </div>
+              <button type="button" class="secondary-btn" id="expandVocabBtn">Expand Screen</button>
+            </div>
           </div>
 
           <div class="flashcard-stage" id="vocabCardStage"></div>
@@ -1353,7 +1367,13 @@
         <div class="card-panel" id="grammarPanel">
           <div class="panel-top">
             <h2 class="panel-heading" id="grammarDeckTitle">Grammar Flashcards</h2>
-            <button type="button" class="secondary-btn" id="expandGrammarBtn">Expand Screen</button>
+            <div style="display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap;">
+              <div class="expanded-language-controls hidden" id="grammarLanguageControls">
+                <button type="button" class="chip-btn toggle-active" data-language-toggle="pinyin">Pinyin: On</button>
+                <button type="button" class="chip-btn toggle-active" data-language-toggle="english">English: On</button>
+              </div>
+              <button type="button" class="secondary-btn" id="expandGrammarBtn">Expand Screen</button>
+            </div>
           </div>
 
           <div class="flashcard-stage" id="grammarCardStage"></div>
@@ -1379,6 +1399,10 @@
           <h2 class="panel-heading">Active Chapter Practice — New Learning (Read · Write · Speak)</h2>
           <div style="display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap;">
             <button type="button" class="secondary-btn" id="togglePracticeBtn" aria-expanded="false" aria-controls="practiceContent">Practice</button>
+            <div class="expanded-language-controls hidden" id="practiceLanguageControls">
+              <button type="button" class="chip-btn toggle-active" data-language-toggle="pinyin">Pinyin: On</button>
+              <button type="button" class="chip-btn toggle-active" data-language-toggle="english">English: On</button>
+            </div>
             <button type="button" class="secondary-btn" id="expandPracticeBtn">Expand Screen</button>
           </div>
         </div>
@@ -2495,6 +2519,7 @@
     // This display preference resets when the page is reloaded and is not saved with study progress.
     let practiceOpen = false;
     let homeReviewFullscreen = false;
+    let vocabUnstudiedOnly = false;
 
     // General utilities: element lookup, page scrolling, saving/loading, and text-to-speech.
     const $ = (id) => document.getElementById(id);
@@ -2989,16 +3014,16 @@
     }
 
     function syncToggleButtons() {
-      const pyBtn = $("togglePinyinBtn");
-      const enBtn = $("toggleEnglishBtn");
-      if (pyBtn) {
-        pyBtn.textContent = `Pinyin: ${state.showPinyin ? "On" : "Off"}`;
-        pyBtn.classList.toggle("toggle-active", Boolean(state.showPinyin));
-      }
-      if (enBtn) {
-        enBtn.textContent = `English: ${state.showEnglish ? "On" : "Off"}`;
-        enBtn.classList.toggle("toggle-active", Boolean(state.showEnglish));
-      }
+      document.querySelectorAll('[data-language-toggle="pinyin"]').forEach((button) => {
+        button.textContent = `Pinyin: ${state.showPinyin ? "On" : "Off"}`;
+        button.classList.toggle("toggle-active", Boolean(state.showPinyin));
+        button.setAttribute("aria-pressed", String(Boolean(state.showPinyin)));
+      });
+      document.querySelectorAll('[data-language-toggle="english"]').forEach((button) => {
+        button.textContent = `English: ${state.showEnglish ? "On" : "Off"}`;
+        button.classList.toggle("toggle-active", Boolean(state.showEnglish));
+        button.setAttribute("aria-pressed", String(Boolean(state.showEnglish)));
+      });
     }
 
     function syncMusic() {
@@ -3270,6 +3295,8 @@
       vocabPanel.classList.toggle("hidden", state.expandedDeck === "grammar");
       grammarPanel.classList.toggle("hidden", state.expandedDeck === "vocab");
 
+      $("vocabLanguageControls").classList.toggle("hidden", state.expandedDeck !== "vocab");
+      $("grammarLanguageControls").classList.toggle("hidden", state.expandedDeck !== "grammar");
       $("expandVocabBtn").textContent = state.expandedDeck === "vocab" ? "Exit Full Screen" : "Expand Screen";
       $("expandGrammarBtn").textContent = state.expandedDeck === "grammar" ? "Exit Full Screen" : "Expand Screen";
     }
@@ -3286,12 +3313,35 @@
       practiceBtn.textContent = practiceOpen ? "Hide Practice" : "Practice";
       practiceBtn.setAttribute("aria-expanded", String(practiceOpen));
       panel.classList.toggle("expanded-fullscreen", Boolean(state.practiceFullscreen));
+      $("practiceLanguageControls").classList.toggle("hidden", !state.practiceFullscreen);
       expandBtn.textContent = state.practiceFullscreen ? "Exit Full Screen" : "Expand Screen";
     }
 
+    function getVisibleVocabIds(ch) {
+      return vocabUnstudiedOnly
+        ? ch.vocabIds.filter((id) => !state.studiedIds.includes(id))
+        : ch.vocabIds;
+    }
+
     function renderVocabFlashcard(ch) {
-      const total = ch.vocabIds.length;
-      if (total === 0) {
+      const allIds = ch.vocabIds;
+      const visibleIds = getVisibleVocabIds(ch);
+      const total = visibleIds.length;
+      const filterButton = $("vocabUnstudiedFilterBtn");
+      filterButton.setAttribute("aria-pressed", String(vocabUnstudiedOnly));
+      filterButton.classList.toggle("active", vocabUnstudiedOnly);
+      filterButton.classList.toggle("hidden", allIds.length === 0);
+
+      const navigationButtons = [
+        $("prevVocabBtn"),
+        $("flipVocabBtn"),
+        $("vocabAudioBtn"),
+        $("vocabStudyBtn"),
+        $("nextVocabBtn")
+      ];
+      navigationButtons.forEach((button) => { button.disabled = total === 0; });
+
+      if (allIds.length === 0) {
         $("vocabCardStage").innerHTML = `
           <div class="flashcard-tag">Highland Summit Review</div>
           <div class="flashcard-zh" style="font-size: 1.55rem;">All Lessons 1–7 Vocabulary Unlocked</div>
@@ -3302,12 +3352,22 @@
         return;
       }
 
+      const studiedCount = allIds.filter((id) => state.studiedIds.includes(id)).length;
+      if (total === 0) {
+        $("vocabCardStage").innerHTML = `
+          <div class="flashcard-zh">All caught up!</div>
+          <div class="flashcard-en">Every vocabulary card in this chapter is marked as studied.</div>
+        `;
+        $("vocabCardCounter").textContent = "No unstudied vocabulary";
+        $("vocabStudiedCounter").textContent = `Studied: ${studiedCount}/${allIds.length}`;
+        return;
+      }
+
       const idx = ((state.vocabCardIdx % total) + total) % total;
       state.vocabCardIdx = idx;
 
-      const card = getVocab(ch.vocabIds[idx]) || BASE_VOCAB[0];
+      const card = getVocab(visibleIds[idx]) || BASE_VOCAB[0];
       const isStudied = state.studiedIds.includes(card.id);
-      const studiedCount = ch.vocabIds.filter((id) => state.studiedIds.includes(id)).length;
 
       $("vocabCardStage").innerHTML = `
         <div class="flashcard-tag">${card.topic}</div>
@@ -3324,8 +3384,10 @@
       btn.classList.toggle("studied", isStudied);
       btn.setAttribute("aria-pressed", String(isStudied));
 
-      $("vocabCardCounter").textContent = `Vocab Card ${idx + 1} of ${total}`;
-      $("vocabStudiedCounter").textContent = `Studied: ${studiedCount}/${total}`;
+      $("vocabCardCounter").textContent = vocabUnstudiedOnly
+        ? `Unstudied Card ${idx + 1} of ${total}`
+        : `Vocab Card ${idx + 1} of ${total}`;
+      $("vocabStudiedCounter").textContent = `Studied: ${studiedCount}/${allIds.length}`;
       $("pharmacySummaryText").textContent = `${state.studiedIds.length} studied items stored · Click to browse by topic or chapter.`;
     }
 
@@ -4509,6 +4571,13 @@
       renderDeckExpansion();
     });
 
+    $("vocabUnstudiedFilterBtn").addEventListener("click", () => {
+      vocabUnstudiedOnly = !vocabUnstudiedOnly;
+      state.vocabCardIdx = 0;
+      state.vocabFlipped = false;
+      renderVocabFlashcard(getChapter());
+    });
+
     $("togglePracticeBtn").addEventListener("click", () => {
       practiceOpen = !practiceOpen;
       if (!practiceOpen) state.practiceFullscreen = false;
@@ -4540,13 +4609,13 @@
 
     $("vocabAudioBtn").addEventListener("click", () => {
       const ch = getChapter();
-      const item = getVocab(ch.vocabIds[state.vocabCardIdx]);
+      const item = getVocab(getVisibleVocabIds(ch)[state.vocabCardIdx]);
       if (item) speakMandarin(item.zh, $("vocabAudioBtn"));
     });
 
     $("vocabStudyBtn").addEventListener("click", () => {
       const ch = getChapter();
-      const id = ch.vocabIds[state.vocabCardIdx];
+      const id = getVisibleVocabIds(ch)[state.vocabCardIdx];
       toggleFlashcardStudied(id, ch);
     });
 
@@ -5073,16 +5142,16 @@
     });
 
     // Display preferences and pantry: toggle Pinyin/English and open the treat collection.
-    $("togglePinyinBtn").addEventListener("click", () => {
-      state.showPinyin = !state.showPinyin;
-      save();
-      renderAll();
-    });
-
-    $("toggleEnglishBtn").addEventListener("click", () => {
-      state.showEnglish = !state.showEnglish;
-      save();
-      renderAll();
+    document.querySelectorAll("[data-language-toggle]").forEach((button) => {
+      button.addEventListener("click", () => {
+        if (button.dataset.languageToggle === "pinyin") {
+          state.showPinyin = !state.showPinyin;
+        } else {
+          state.showEnglish = !state.showEnglish;
+        }
+        save();
+        renderAll();
+      });
     });
 
     $("openPantryBtn").addEventListener("click", () => $("pantryModal").classList.add("open"));
